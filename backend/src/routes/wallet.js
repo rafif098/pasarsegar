@@ -8,20 +8,20 @@ const router = express.Router();
 router.get('/me', authenticateToken, authorizeRoles('pembeli', 'admin'), async (req, res) => {
   try {
     const userRes = await db.query(
-      'SELECT id_pengguna, nama_lengkap, saldo FROM pengguna WHERE id_pengguna = $1',
-      [req.user.id_pengguna]
+      'SELECT id_pengguna, nama_lengkap, saldo::float8 AS saldo FROM pengguna WHERE id_pengguna = $1',
+      [req.user.id]
     );
     if (userRes.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan.' });
     }
 
     const historyRes = await db.query(
-      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal, metode_tujuan, status_transaksi, created_at
+      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal::float8 AS nominal, metode_tujuan, status_transaksi, created_at
        FROM transaksi_saldo
        WHERE id_pengguna = $1
        ORDER BY created_at DESC
        LIMIT 30`,
-      [req.user.id_pengguna]
+      [req.user.id]
     );
 
     return res.json({
@@ -51,23 +51,23 @@ router.post('/topup', authenticateToken, authorizeRoles('pembeli', 'admin'), asy
     await client.query('BEGIN');
 
     const updateRes = await client.query(
-      'UPDATE pengguna SET saldo = saldo + $1 WHERE id_pengguna = $2 RETURNING saldo',
-      [nominal, req.user.id_pengguna]
+      'UPDATE pengguna SET saldo = saldo + $1 WHERE id_pengguna = $2 RETURNING saldo::float8 AS saldo',
+      [nominal, req.user.id]
     );
 
     await client.query(
       `INSERT INTO transaksi_saldo (id_pengguna, jenis_transaksi, nominal, metode_tujuan, status_transaksi)
        VALUES ($1, 'Top Up', $2, $3, 'Berhasil')`,
-      [req.user.id_pengguna, nominal, metodeTujuan]
+      [req.user.id, nominal, metodeTujuan]
     );
 
     const historyRes = await client.query(
-      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal, metode_tujuan, status_transaksi, created_at
+      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal::float8 AS nominal, metode_tujuan, status_transaksi, created_at
        FROM transaksi_saldo
        WHERE id_pengguna = $1
        ORDER BY created_at DESC
        LIMIT 30`,
-      [req.user.id_pengguna]
+      [req.user.id]
     );
 
     await client.query('COMMIT');
@@ -102,8 +102,8 @@ router.post('/withdraw', authenticateToken, authorizeRoles('pembeli', 'admin'), 
     await client.query('BEGIN');
 
     const userRes = await client.query(
-      'SELECT saldo FROM pengguna WHERE id_pengguna = $1 FOR UPDATE',
-      [req.user.id_pengguna]
+      'SELECT saldo::float8 AS saldo FROM pengguna WHERE id_pengguna = $1 FOR UPDATE',
+      [req.user.id]
     );
     const currentSaldo = Number(userRes.rows[0]?.saldo || 0);
     if (currentSaldo < nominal) {
@@ -112,23 +112,23 @@ router.post('/withdraw', authenticateToken, authorizeRoles('pembeli', 'admin'), 
     }
 
     const updateRes = await client.query(
-      'UPDATE pengguna SET saldo = saldo - $1 WHERE id_pengguna = $2 RETURNING saldo',
-      [nominal, req.user.id_pengguna]
+      'UPDATE pengguna SET saldo = saldo - $1 WHERE id_pengguna = $2 RETURNING saldo::float8 AS saldo',
+      [nominal, req.user.id]
     );
 
     await client.query(
       `INSERT INTO transaksi_saldo (id_pengguna, jenis_transaksi, nominal, metode_tujuan, status_transaksi)
        VALUES ($1, 'Tarik Dana', $2, $3, 'Berhasil')`,
-      [req.user.id_pengguna, nominal, metodeTujuan]
+      [req.user.id, nominal, metodeTujuan]
     );
 
     const historyRes = await client.query(
-      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal, metode_tujuan, status_transaksi, created_at
+      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal::float8 AS nominal, metode_tujuan, status_transaksi, created_at
        FROM transaksi_saldo
        WHERE id_pengguna = $1
        ORDER BY created_at DESC
        LIMIT 30`,
-      [req.user.id_pengguna]
+      [req.user.id]
     );
 
     await client.query('COMMIT');
@@ -153,20 +153,20 @@ router.post('/withdraw', authenticateToken, authorizeRoles('pembeli', 'admin'), 
 router.get('/seller', authenticateToken, authorizeRoles('penjual'), async (req, res) => {
   try {
     const sellerRes = await db.query(
-      'SELECT id_penjual, nama_toko_mitra, saldo_penjualan FROM penjual WHERE id_penjual = $1',
-      [req.user.id_penjual]
+      'SELECT id_penjual, nama_toko_mitra, saldo_penjualan::float8 AS saldo_penjualan FROM penjual WHERE id_penjual = $1',
+      [req.user.id]
     );
     if (sellerRes.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Data penjual tidak ditemukan.' });
     }
 
     const historyRes = await db.query(
-      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal, metode_tujuan, status_transaksi, created_at
+      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal::float8 AS nominal, metode_tujuan, status_transaksi, created_at
        FROM transaksi_saldo
        WHERE id_penjual = $1
        ORDER BY created_at DESC
        LIMIT 30`,
-      [req.user.id_penjual]
+      [req.user.id]
     );
 
     return res.json({
@@ -196,8 +196,8 @@ router.post('/seller/withdraw', authenticateToken, authorizeRoles('penjual'), as
     await client.query('BEGIN');
 
     const sellerRes = await client.query(
-      'SELECT saldo_penjualan FROM penjual WHERE id_penjual = $1 FOR UPDATE',
-      [req.user.id_penjual]
+      'SELECT saldo_penjualan::float8 AS saldo_penjualan FROM penjual WHERE id_penjual = $1 FOR UPDATE',
+      [req.user.id]
     );
     const currentSaldo = Number(sellerRes.rows[0]?.saldo_penjualan || 0);
     if (currentSaldo < nominal) {
@@ -206,23 +206,23 @@ router.post('/seller/withdraw', authenticateToken, authorizeRoles('penjual'), as
     }
 
     const updateRes = await client.query(
-      'UPDATE penjual SET saldo_penjualan = saldo_penjualan - $1 WHERE id_penjual = $2 RETURNING saldo_penjualan',
-      [nominal, req.user.id_penjual]
+      'UPDATE penjual SET saldo_penjualan = saldo_penjualan - $1 WHERE id_penjual = $2 RETURNING saldo_penjualan::float8 AS saldo_penjualan',
+      [nominal, req.user.id]
     );
 
     await client.query(
       `INSERT INTO transaksi_saldo (id_penjual, jenis_transaksi, nominal, metode_tujuan, status_transaksi)
        VALUES ($1, 'Pencairan Saldo', $2, $3, 'Berhasil')`,
-      [req.user.id_penjual, nominal, metodeTujuan]
+      [req.user.id, nominal, metodeTujuan]
     );
 
     const historyRes = await client.query(
-      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal, metode_tujuan, status_transaksi, created_at
+      `SELECT id_transaksi, id_pesanan, jenis_transaksi, nominal::float8 AS nominal, metode_tujuan, status_transaksi, created_at
        FROM transaksi_saldo
        WHERE id_penjual = $1
        ORDER BY created_at DESC
        LIMIT 30`,
-      [req.user.id_penjual]
+      [req.user.id]
     );
 
     await client.query('COMMIT');

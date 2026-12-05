@@ -57,6 +57,22 @@ router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) 
       ]);
     }
 
+    // Jika bayar menggunakan E-Wallet PasarSegar, validasi dan potong saldo pembeli
+    if (metode_pembayaran === 'E-Wallet') {
+      const walletRes = await client.query(
+        'SELECT saldo::float8 AS saldo FROM pengguna WHERE id_pengguna = $1 FOR UPDATE',
+        [req.user.id]
+      );
+      const currentSaldo = Number(walletRes.rows[0]?.saldo || 0);
+      if (currentSaldo < totalBayar) {
+        throw new Error('INSUFFICIENT_WALLET');
+      }
+      await client.query('UPDATE pengguna SET saldo = saldo - $1 WHERE id_pengguna = $2', [
+        totalBayar,
+        req.user.id,
+      ]);
+    }
+
     const orderRes = await client.query(
       `INSERT INTO pesanan (id_pengguna, total_bayar, status_pesanan, metode_pembayaran, alamat_pengiriman, catatan)
        VALUES ($1, $2, 'Menunggu', $3, $4, $5)
@@ -64,6 +80,14 @@ router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) 
       [req.user.id, totalBayar, metode_pembayaran, alamat_pengiriman.trim(), catatan.trim()]
     );
     const order = orderRes.rows[0];
+
+    if (metode_pembayaran === 'E-Wallet') {
+      await client.query(
+        `INSERT INTO transaksi_saldo (id_pengguna, id_pesanan, jenis_transaksi, nominal, metode_tujuan, status_transaksi)
+         VALUES ($1, $2, 'Pembayaran Checkout', $3, 'Saldo PasarSegar', 'Berhasil')`,
+        [req.user.id, order.id_pesanan, totalBayar]
+      );
+    }
 
     for (const item of verifiedItems) {
       await client.query(
@@ -79,7 +103,6 @@ router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) 
       [order.id_pesanan]
     );
 
-    // Also update buyer default address if empty
     await client.query(
       `UPDATE pengguna SET alamat_pengiriman = $1 WHERE id_pengguna = $2 AND (alamat_pengiriman IS NULL OR alamat_pengiriman = '')`,
       [alamat_pengiriman.trim(), req.user.id]
@@ -100,6 +123,12 @@ router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) 
     await client.query('ROLLBACK');
     if (err.message === 'INVALID_ITEM') {
       return res.status(400).json({ success: false, message: 'Data produk atau jumlah beli tidak valid.' });
+    }
+    if (err.message === 'INSUFFICIENT_WALLET') {
+      return res.status(400).json({
+        success: false,
+        message: 'Saldo E-Wallet PasarSegar tidak mencukupi. Silakan Top Up terlebih dahulu di menu Akun.',
+      });
     }
     if (err.message.startsWith('OUT_OF_STOCK:')) {
       const name = err.message.split(':')[1];
@@ -185,7 +214,7 @@ router.get('/my', authenticateToken, authorizeRoles('pembeli'), async (req, res)
   }
 });
 
-// PUT /api/orders/:id/confirm - Buyer confirms delivery received
+// PUT /api/orders/:id/confirm - Buyer confirms delivery received & releases funds to Seller
 router.put('/:id/confirm', authenticateToken, authorizeRoles('pembeli'), async (req, res) => {
   try {
     const orderId = Number(req.params.id);
@@ -194,13 +223,13 @@ router.put('/:id/confirm', authenticateToken, authorizeRoles('pembeli'), async (
       await client.query('BEGIN');
       const orderRes = await client.query(
         `UPDATE pesanan SET status_pesanan = 'Selesai'
-         WHERE id_pesanan = $1 AND id_pengguna = $2
+         WHERE id_pesanan = $1 AND id_pengguna = $2 AND status_pesanan != 'Selesai'
          RETURNING id_pesanan`,
         [orderId, req.user.id]
       );
       if (orderRes.rowCount === 0) {
         await client.query('ROLLBACK');
-        return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+        return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan atau sudah selesai.' });
       }
       await client.query(
         `UPDATE pengiriman
@@ -208,8 +237,26 @@ router.put('/:id/confirm', authenticateToken, authorizeRoles('pembeli'), async (
          WHERE id_pesanan = $1`,
         [orderId]
       );
+
+      // Teruskan dana hasil penjualan ke saldo_penjualan masing-masing Mitra Petani
+      const sellerEarnings = await client.query(
+        `SELECT p.id_penjual, SUM(d.subtotal)::float8 AS pendapatan
+         FROM detail_pesanan d
+         JOIN produk p ON p.id_produk = d.id_produk
+         WHERE d.id_pesanan = $1
+         GROUP BY p.id_penjual`,
+        [orderId]
+      );
+
+      for (const row of sellerEarnings.rows) {
+        await client.query(
+          'UPDATE penjual SET saldo_penjualan = saldo_penjualan + $1 WHERE id_penjual = $2',
+          [row.pendapatan, row.id_penjual]
+        );
+      }
+
       await client.query('COMMIT');
-      return res.json({ success: true, message: 'Pesanan ditandai selesai. Anda sekarang dapat memberi ulasan.' });
+      return res.json({ success: true, message: 'Pesanan ditandai selesai. Dana diteruskan ke penjual & Anda dapat memberi ulasan.' });
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
@@ -260,7 +307,6 @@ router.post('/:id/reviews', authenticateToken, authorizeRoles('pembeli'), async 
       [orderId, Number(id_produk), req.user.id, sellerId, numRating, komentar.trim()]
     );
 
-    // Recalculate seller's overall rating
     await client.query(
       `UPDATE penjual
        SET rating_penjual = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM ulasan WHERE id_penjual = $1), 5.00)
