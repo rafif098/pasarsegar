@@ -14,7 +14,7 @@ router.get('/', async (req, res) => {
     const { search = '', kategori = '', sort = 'newest', sellerId = '' } = req.query;
     const cacheKey = `catalog:${kategori}:${search.toLowerCase().trim()}:${sort}:${sellerId}`;
 
-    const cached = catalogCache.get(cacheKey);
+    const cached = await catalogCache.get(cacheKey);
     if (cached) {
       return res.json({
         success: true,
@@ -78,7 +78,7 @@ router.get('/', async (req, res) => {
     `;
 
     const result = await db.query(query, params);
-    catalogCache.set(cacheKey, result.rows);
+    await catalogCache.set(cacheKey, result.rows);
 
     return res.json({
       success: true,
@@ -100,7 +100,7 @@ router.get('/:id', async (req, res) => {
     }
 
     const cacheKey = `product:${productId}`;
-    const cached = catalogCache.get(cacheKey);
+    const cached = await catalogCache.get(cacheKey);
     if (cached) {
       return res.json({ success: true, cached: true, data: cached });
     }
@@ -152,7 +152,7 @@ router.get('/:id', async (req, res) => {
       ulasan: reviewsRes.rows,
     };
 
-    catalogCache.set(cacheKey, payload);
+    await catalogCache.set(cacheKey, payload);
     return res.json({ success: true, cached: false, data: payload });
   } catch (err) {
     console.error('Fetch product detail error:', err);
@@ -188,7 +188,7 @@ router.post('/', authenticateToken, authorizeRoles('penjual'), async (req, res) 
       ]
     );
 
-    catalogCache.invalidatePrefix('catalog:');
+    await catalogCache.invalidatePrefix('catalog:');
     return res.status(201).json({
       success: true,
       message: 'Produk berhasil ditambahkan ke katalog.',
@@ -242,8 +242,8 @@ router.put('/:id', authenticateToken, authorizeRoles('penjual'), async (req, res
       return res.status(404).json({ success: false, message: 'Produk tidak ditemukan atau bukan milik toko Anda.' });
     }
 
-    catalogCache.invalidatePrefix('catalog:');
-    catalogCache.del(`product:${productId}`);
+    await catalogCache.invalidatePrefix('catalog:');
+    await catalogCache.del(`product:${productId}`);
 
     return res.json({
       success: true,
@@ -271,8 +271,8 @@ router.delete('/:id', authenticateToken, authorizeRoles('penjual'), async (req, 
       if (updated.rowCount === 0) {
         return res.status(404).json({ success: false, message: 'Produk tidak ditemukan.' });
       }
-      catalogCache.invalidatePrefix('catalog:');
-      catalogCache.del(`product:${productId}`);
+      await catalogCache.invalidatePrefix('catalog:');
+      await catalogCache.del(`product:${productId}`);
       return res.json({
         success: true,
         message: 'Produk memiliki riwayat pesanan sehingga stok dinonaktifkan menjadi 0.',
@@ -287,8 +287,8 @@ router.delete('/:id', authenticateToken, authorizeRoles('penjual'), async (req, 
       return res.status(404).json({ success: false, message: 'Produk tidak ditemukan atau bukan milik Anda.' });
     }
 
-    catalogCache.invalidatePrefix('catalog:');
-    catalogCache.del(`product:${productId}`);
+    await catalogCache.invalidatePrefix('catalog:');
+    await catalogCache.del(`product:${productId}`);
     return res.json({ success: true, message: 'Produk berhasil dihapus.' });
   } catch (err) {
     console.error('Delete product error:', err);

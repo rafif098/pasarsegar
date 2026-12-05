@@ -64,7 +64,7 @@ router.put('/sellers/:id/verify', async (req, res) => {
     if (result.rowCount === 0) {
       return res.status(404).json({ success: false, message: 'Mitra penjual tidak ditemukan.' });
     }
-    catalogCache.invalidatePrefix('catalog:');
+    await catalogCache.invalidatePrefix('catalog:');
     return res.json({ success: true, message: 'Status verifikasi diperbarui.', data: result.rows[0] });
   } catch (err) {
     console.error('Verify seller error:', err);

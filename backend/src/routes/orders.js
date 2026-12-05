@@ -86,9 +86,9 @@ router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) 
     );
 
     await client.query('COMMIT');
-    catalogCache.invalidatePrefix('catalog:');
+    await catalogCache.invalidatePrefix('catalog:');
     for (const item of verifiedItems) {
-      catalogCache.del(`product:${item.id_produk}`);
+      await catalogCache.del(`product:${item.id_produk}`);
     }
 
     return res.status(201).json({
@@ -269,8 +269,8 @@ router.post('/:id/reviews', authenticateToken, authorizeRoles('pembeli'), async 
     );
 
     await client.query('COMMIT');
-    catalogCache.invalidatePrefix('catalog:');
-    catalogCache.del(`product:${Number(id_produk)}`);
+    await catalogCache.invalidatePrefix('catalog:');
+    await catalogCache.del(`product:${Number(id_produk)}`);
 
     return res.status(201).json({ success: true, message: 'Terima kasih! Ulasan dan rating Anda telah tersimpan.' });
   } catch (err) {
