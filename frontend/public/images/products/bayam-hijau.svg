@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#EDF5EE"/>
+  <circle cx="200" cy="150" r="95" fill="#D7EBD9"/>
+  <path d="M165 215c-25-20-35-65-12-102 18-29 52-40 62-42 6 26 2 63-16 92-12 20-23 36-34 52Z" fill="#2E6F40"/>
+  <path d="M225 220c28-14 48-52 34-90-11-30-38-46-48-49-12 24-16 58-5 88 8 22 14 36 19 51Z" fill="#3F8E54"/>
+  <path d="M196 225c-4-34 2-72 16-102" stroke="#FAF6EE" stroke-width="4" stroke-linecap="round"/>
+  <rect x="24" y="22" width="110" height="28" rx="14" fill="#2E6F40"/>
+  <text x="79" y="40" text-anchor="middle" fill="#FAF6EE" font-family="sans-serif" font-size="13" font-weight="700">ORGANIK</text>
+</svg>

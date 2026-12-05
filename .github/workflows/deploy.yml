@@ -1,0 +1,87 @@
+name: PasarSegar CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pasarsegar
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Run database migration & seed verification
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pasarsegar
+          JWT_SECRET: ci-test-secret
+        run: |
+          npm run migrate
+          npm run seed
+
+      - name: Verify backend syntax & health endpoint
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pasarsegar
+          JWT_SECRET: ci-test-secret
+          PORT: 5000
+        run: |
+          node -e "require('./src/server.js')"
+          node src/server.js &
+          SERVER_PID=$!
+          sleep 2
+          curl -f http://localhost:5000/api/health
+          kill $SERVER_PID
+
+      - name: Install frontend dependencies & build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  deploy-production:
+    needs: build-and-verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH (Host without Docker)
+        if: ${{ vars.DEPLOY_HOST != '' }}
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd /var/www/pasarsegar
+            git pull origin main
+            cd backend && npm ci --omit=dev && npm run migrate && pm2 restart pasarsegar-api
+            cd ../frontend && npm ci && npm run build
+            sudo nginx -t && sudo systemctl reload nginx
