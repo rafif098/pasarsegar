@@ -84,3 +84,31 @@ CREATE INDEX IF NOT EXISTS idx_pesanan_pengguna ON pesanan(id_pengguna);
 CREATE INDEX IF NOT EXISTS idx_detail_pesanan_order ON detail_pesanan(id_pesanan);
 CREATE INDEX IF NOT EXISTS idx_ulasan_produk ON ulasan(id_produk);
 CREATE INDEX IF NOT EXISTS idx_ulasan_penjual ON ulasan(id_penjual);
+
+-- 1. Tambah kolom saldo pada pengguna (pembeli) dan penjual (mitra petani)
+ALTER TABLE pengguna
+ADD COLUMN IF NOT EXISTS saldo NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (saldo >= 0);
+
+ALTER TABLE penjual
+ADD COLUMN IF NOT EXISTS saldo_penjualan NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (saldo_penjualan >= 0);
+
+-- 2. Tabel riwayat transaksi saldo (mencakup Pembeli & Penjual)
+CREATE TABLE IF NOT EXISTS transaksi_saldo (
+  id_transaksi SERIAL PRIMARY KEY,
+  id_pengguna INTEGER REFERENCES pengguna(id_pengguna) ON DELETE CASCADE,
+  id_penjual INTEGER REFERENCES penjual(id_penjual) ON DELETE CASCADE,
+  id_pesanan INTEGER REFERENCES pesanan(id_pesanan) ON DELETE SET NULL,
+  jenis_transaksi VARCHAR(30) NOT NULL CHECK (
+    jenis_transaksi IN ('Top Up', 'Pembayaran Checkout', 'Tarik Dana', 'Refund', 'Pencairan Saldo')
+  ),
+  nominal NUMERIC(12, 2) NOT NULL CHECK (nominal > 0),
+  metode_tujuan VARCHAR(120) NOT NULL DEFAULT '',
+  status_transaksi VARCHAR(20) NOT NULL DEFAULT 'Berhasil' CHECK (
+    status_transaksi IN ('Pending', 'Berhasil', 'Gagal')
+  ),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (id_pengguna IS NOT NULL OR id_penjual IS NOT NULL)
+);
+
+CREATE INDEX IF NOT EXISTS idx_transaksi_saldo_pengguna ON transaksi_saldo(id_pengguna);
+CREATE INDEX IF NOT EXISTS idx_transaksi_saldo_penjual ON transaksi_saldo(id_penjual);
