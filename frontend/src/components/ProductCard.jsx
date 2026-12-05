@@ -2,7 +2,7 @@ import React from 'react';
 import { MapPin, Star, Plus, CheckCircle2 } from 'lucide-react';
 import { formatRupiah } from '../utils/api';
 
-export default function ProductCard({ product, onSelect, onAddToCart }) {
+export default function ProductCard({ product, onSelect, onAddToCart, userRole, onManageProduct }) {
   const outOfStock = product.stok <= 0;
   const badgeColor =
     product.kategori === 'Paket Hemat'
@@ -24,7 +24,7 @@ export default function ProductCard({ product, onSelect, onAddToCart }) {
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           loading="lazy"
         />
-        <span className={`absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide ${badgeColor}`}>
+        <span className={`absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-xs font-bold tracking-wide ${badgeColor}`}>
           {product.kategori}
         </span>
         {outOfStock && (
@@ -68,19 +68,30 @@ export default function ProductCard({ product, onSelect, onAddToCart }) {
             <div className="text-sm sm:text-base font-extrabold text-leaf">
               {formatRupiah(product.harga)}
             </div>
-            <div className="text-[11px] text-stone-500">per {product.satuan}</div>
+            <div className="text-xs text-stone-500">per {product.satuan}</div>
           </div>
 
-          <button
-            type="button"
-            disabled={outOfStock}
-            onClick={() => onAddToCart(product)}
-            aria-label={`Tambah ${product.nama_produk} ke keranjang`}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-leaf hover:bg-leaf-dark disabled:bg-stone-300 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Keranjang</span>
-          </button>
+          {userRole === 'admin' ? (
+            <button
+              type="button"
+              onClick={() => (onManageProduct ? onManageProduct(product) : onSelect(product))}
+              aria-label={`Kelola produk ${product.nama_produk}`}
+              className="min-w-[44px] min-h-[44px] px-3 inline-flex items-center justify-center gap-1 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+            >
+              <span>Kelola Produk</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={outOfStock}
+              onClick={() => onAddToCart(product)}
+              aria-label={`Tambah ${product.nama_produk} ke keranjang`}
+              className="min-w-[44px] min-h-[44px] px-2.5 inline-flex items-center justify-center gap-1 rounded-xl bg-leaf hover:bg-leaf-dark disabled:bg-stone-300 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Keranjang</span>
+            </button>
+          )}
         </div>
       </div>
     </article>

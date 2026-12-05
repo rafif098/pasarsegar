@@ -42,7 +42,7 @@ app.get('/api/health', async (req, res) => {
         connected: true,
         latencyMs: Date.now() - start,
       },
-      cache: catalogCache.getStats(),
+      cache: (typeof catalogCache?.getStats === "function" ? catalogCache.getStats() : { hitRate: 0, status: "unavailable" }),
     });
   } catch (err) {
     return res.status(503).json({
@@ -53,7 +53,7 @@ app.get('/api/health', async (req, res) => {
         connected: false,
         error: err.message,
       },
-      cache: catalogCache.getStats(),
+      cache: (typeof catalogCache?.getStats === "function" ? catalogCache.getStats() : { hitRate: 0, status: "unavailable" }),
     });
   }
 });

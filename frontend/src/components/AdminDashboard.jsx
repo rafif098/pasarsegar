@@ -1,8 +1,10 @@
+import { useAuth } from '../context/AuthContext';
 import React, { useEffect, useState, useCallback } from 'react';
 import { ShieldCheck, Check, X, Activity } from 'lucide-react';
 import { apiFetch, formatRupiah } from '../utils/api';
 
 export default function AdminDashboard() {
+  const { logout } = useAuth();
   const [overview, setOverview] = useState(null);
   const [sellers, setSellers] = useState([]);
   const [feedback, setFeedback] = useState('');
@@ -37,6 +39,7 @@ export default function AdminDashboard() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-24 md:pb-10">
       <div className="flex items-center gap-2.5">
+        <button type="button" onClick={() => logout()} className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold shrink-0">Keluar</button>
         <ShieldCheck className="w-7 h-7 text-leaf" />
         <div>
           <h1 className="font-display text-2xl font-bold text-stone-800">Panel Admin PasarSegar</h1>
