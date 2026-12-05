@@ -187,7 +187,17 @@ export default function Navbar({
         </div>
       </header>
 
-      {/* Mobile Fixed Bottom Navigation Bar (< 768px) */}
+      {user?.role === 'penjual' && activeTab !== 'seller' && (
+    <button
+      type="button"
+      onClick={() => setActiveTab('seller')}
+      className="md:hidden fixed bottom-4 right-4 z-40 min-h-[44px] inline-flex items-center gap-2 px-4 rounded-full bg-leaf text-white text-sm font-bold shadow-lg"
+    >
+      <Store className="w-4 h-4" /> Dasbor Petani
+    </button>
+  )}
+
+  {/* Mobile Fixed Bottom Navigation Bar (< 768px) */}
       {(!user || user.role !== 'penjual') && (
         <nav
           aria-label="Navigasi Bawah Mobile"
