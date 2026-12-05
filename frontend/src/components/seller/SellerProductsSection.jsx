@@ -149,7 +149,7 @@ export default function SellerProductsSection({
               </button>
               <button
                 type="button"
-                onClick={() => onDelete(prod.id_produk)}
+                onClick={() => onDelete(prod.id_produk, prod.nama_produk)}
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-cream hover:bg-red-50 text-stone-500 hover:text-red-600"
                 title="Hapus produk"
                 aria-label={`Hapus ${prod.nama_produk}`}

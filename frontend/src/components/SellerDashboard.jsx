@@ -102,113 +102,17 @@ export default function SellerDashboard({ onLoggedOut }) {
     }
   }, [user]);
 
-  useEffect(() => {
-    loadAll();
-  }, [loadAll]);
-
-  const handleOpenAddProduct = () => {
-    setEditingProduct(null);
-    setProductForm(EMPTY_PRODUCT);
-    setShowProductForm(true);
-  };
-
-  const handleOpenEditProduct = (prod) => {
-    setEditingProduct(prod);
-    setProductForm({
-      nama_produk: prod.nama_produk,
-      kategori: prod.kategori,
-      harga: String(prod.harga),
-      stok: String(prod.stok),
-      satuan: prod.satuan,
-      deskripsi_produk: prod.deskripsi_produk,
-      foto_url: prod.foto_url || '/images/products/sayur-default.svg',
-    });
-    setShowProductForm(true);
-  };
-
-  const handleSaveProduct = async (e) => {
-    e.preventDefault();
-    try {
-      if (editingProduct) {
-        await apiFetch(`/products/${editingProduct.id_produk}`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            ...productForm,
-            harga: Number(productForm.harga),
-            stok: Number(productForm.stok),
-          }),
-        });
-        setFeedback('Produk berhasil diperbarui.');
-      } else {
-        await apiFetch('/products', {
-          method: 'POST',
-          body: JSON.stringify({
-            ...productForm,
-            harga: Number(productForm.harga),
-            stok: Number(productForm.stok),
-          }),
-        });
-        setFeedback('Produk baru ditambahkan ke katalog.');
-      }
-      setShowProductForm(false);
-      await loadAll();
-    } catch (err) {
-      setFeedback(err.message);
-    }
-  };
-
-  const handleDeleteProduct = async (id) => {
-    try {
-      const res = await apiFetch(`/products/${id}`, { method: 'DELETE' });
-      setFeedback(res.message);
-      await loadAll();
-    } catch (err) {
-      setFeedback(err.message);
-    }
-  };
-
-  const updateOrderDraft = (orderId, field, value, currentOrder) => {
-    setOrderEdits((prev) => ({
-      ...prev,
-      [orderId]: {
-        status_pesanan: currentOrder.status_pesanan,
-        nama_kurir: currentOrder.nama_kurir || 'Kurir PasarSegar Express',
-        no_resi: currentOrder.no_resi || `PSG-2026-${String(orderId).padStart(4, '0')}`,
-        ...(prev[orderId] || {}),
-        [field]: value,
-      },
-    }));
-  };
-
-  const handleUpdateOrder = async (order) => {
-    const draft = orderEdits[order.id_pesanan] || {
-      status_pesanan: order.status_pesanan,
-      nama_kurir: order.nama_kurir || 'Kurir PasarSegar Express',
-      no_resi: order.no_resi || `PSG-2026-${String(order.id_pesanan).padStart(4, '0')}`,
-    };
-    try {
-      await apiFetch(`/seller/orders/${order.id_pesanan}/status`, {
-        method: 'PUT',
-        body: JSON.stringify(draft),
-      });
-      setFeedback(`Pesanan #${order.id_pesanan} diperbarui (${draft.status_pesanan}).`);
-      await loadAll();
-    } catch (err) {
-      setFeedback(err.message);
-    }
-  };
-
   const handleWithdrawSeller = async (e) => {
     e.preventDefault();
     const nominal = Number(withdrawNominal);
     if (!nominal || nominal < 10000) {
-      setFeedback('Minimal pencairan saldo adalah Rp10.000.');
+      setFeedback("Minimal pencairan saldo adalah Rp10.000.");
       return;
     }
     setWithdrawing(true);
     try {
-      const res = await apiFetch('/wallet/seller/withdraw', {
-        method: 'POST',
+      const res = await apiFetch("/wallet/seller/withdraw", {
+        method: "POST",
         body: JSON.stringify({ nominal, metode_tujuan: withdrawTujuan }),
       });
       if (res.data) {
@@ -217,32 +121,11 @@ export default function SellerDashboard({ onLoggedOut }) {
           riwayat: res.data.riwayat || [],
         });
       }
-      setFeedback(`Pencairan saldo penjualan berhasil diproses ke ${withdrawTujuan}.`);
+      setFeedback("Pencairan saldo penjualan berhasil diproses ke " + withdrawTujuan + ".");
       setShowWithdraw(false);
-      setWithdrawNominal('');
+      setWithdrawNominal("");
     } catch (err) {
-      const tersedia = sellerWallet.saldo !== null ? sellerWallet.saldo : Number(metrics.saldo_cair || 0);
-      if (nominal > tersedia) {
-        setFeedback('Saldo tersedia tidak mencukupi untuk pencairan.');
-      } else {
-        setSellerWallet((prev) => ({
-          saldo: tersedia - nominal,
-          riwayat: [
-            {
-              id_transaksi: Date.now(),
-              jenis_transaksi: 'Pencairan Saldo',
-              nominal,
-              metode_tujuan: withdrawTujuan,
-              status_transaksi: 'Berhasil',
-              created_at: new Date().toISOString(),
-            },
-            ...prev.riwayat,
-          ],
-        }));
-        setFeedback('Pencairan saldo penjualan berhasil dicatat.');
-        setShowWithdraw(false);
-        setWithdrawNominal('');
-      }
+      setFeedback(err.message);
     } finally {
       setWithdrawing(false);
     }
