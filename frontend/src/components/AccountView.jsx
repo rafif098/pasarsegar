@@ -112,7 +112,7 @@ export default function AccountView({ onLoggedOut }) {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
       {/* KARTU E-WALLET SALDO PASARSEGAR */}
       <div className="bg-gradient-to-br from-leaf to-leaf-dark text-white rounded-3xl p-6 shadow-md space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center justify-between flex-wrap gap-3 flex-wrap gap-2 min-w-0">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
               <Wallet className="w-6 h-6 text-white" />
@@ -157,7 +157,7 @@ export default function AccountView({ onLoggedOut }) {
             onSubmit={handleWalletSubmit}
             className="p-4 rounded-2xl bg-white text-stone-800 space-y-3 shadow-inner"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2 min-w-0">
               <h4 className="text-sm font-bold text-leaf">
                 {walletModal === 'topup' ? 'Top Up Saldo E-Wallet' : 'Tarik Dana ke Rekening / E-Wallet'}
               </h4>
@@ -188,7 +188,7 @@ export default function AccountView({ onLoggedOut }) {
                       key={preset}
                       type="button"
                       onClick={() => setNominalInput(String(preset))}
-                      className="px-2 py-0.5 rounded-lg bg-leaf-light text-leaf text-[11px] font-bold hover:bg-leaf hover:text-white"
+                      className="px-2 py-0.5 rounded-lg bg-leaf-light text-leaf text-xs font-bold hover:bg-leaf hover:text-white"
                     >
                       {preset / 1000}rb
                     </button>
@@ -239,12 +239,12 @@ export default function AccountView({ onLoggedOut }) {
                 return (
                   <div
                     key={item.id_transaksi}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 text-xs"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 text-xs flex-wrap gap-2 min-w-0"
                   >
                     <div>
                       <span className="font-bold">{item.jenis_transaksi}</span>
                       <span className="text-white/75 ml-1.5">({item.metode_tujuan})</span>
-                      <span className="block text-[10px] text-white/60">
+                      <span className="block text-xs text-white/60">
                         {formatDate(item.created_at)}
                       </span>
                     </div>
@@ -261,7 +261,7 @@ export default function AccountView({ onLoggedOut }) {
 
       {/* KARTU PROFIL & ALAMAT PENGIRIMAN */}
       <div className="bg-cream-card rounded-3xl border border-cream-border p-6 shadow-sm space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2 min-w-0">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-leaf-light flex items-center justify-center text-leaf">
               <User className="w-6 h-6" />

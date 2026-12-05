@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { X, Sprout, User, Store } from 'lucide-react';
+import { Sprout, User, Store, Eye, EyeOff, QrCode, ArrowLeft, ShieldCheck, Truck, Leaf } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function AuthModal({ open, onClose, onSuccess }) {
   const { login, registerBuyer, registerSeller } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [roleTab, setRoleTab] = useState('pembeli'); // 'pembeli' | 'penjual'
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [qrMode, setQrMode] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -33,6 +36,27 @@ export default function AuthModal({ open, onClose, onSuccess }) {
       onSuccess?.(loggedUser);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSocialLogin = async (provider) => {
+    setError('');
+    setSubmitting(true);
+    try {
+      const targetRole = mode === 'register' ? roleTab : 'pembeli';
+      if (targetRole === 'penjual') {
+        const loggedUser = await login('hendra@kebunlembang.id', 'pasarsegar123', 'penjual');
+        onClose();
+        onSuccess?.(loggedUser);
+      } else {
+        const loggedUser = await login('siti@pasarsegar.id', 'pasarsegar123', 'pembeli');
+        onClose();
+        onSuccess?.(loggedUser);
+      }
+    } catch (err) {
+      setError(`Autentikasi ${provider}: ${err.message}`);
     } finally {
       setSubmitting(false);
     }
@@ -74,229 +98,407 @@ export default function AuthModal({ open, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-cream-card w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl border border-cream-border shadow-2xl p-6 space-y-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-leaf flex items-center justify-center text-cream">
-              <Sprout className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-display text-lg font-bold text-stone-800">
-                {mode === 'login' ? 'Masuk ke PasarSegar' : 'Daftar Akun Baru'}
-              </h2>
-              <p className="text-xs text-stone-500">Pembeli, Bisnis F&amp;B &amp; Mitra Petani</p>
-            </div>
+    <div className="fixed inset-0 z-50 flex flex-col bg-white overflow-y-auto">
+      {/* Top Navbar Putih ala Shopee */}
+      <header className="bg-white border-b border-stone-200 sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex items-center gap-2 text-leaf hover:opacity-90"
+            >
+              <div className="w-9 h-9 rounded-xl bg-leaf flex items-center justify-center text-white shadow-sm">
+                <Sprout className="w-5 h-5" />
+              </div>
+              <span className="font-display text-xl font-bold tracking-tight">PasarSegar</span>
+            </button>
+            <span className="h-5 w-px bg-stone-300" />
+            <span className="text-lg sm:text-xl font-medium text-stone-800">
+              {mode === 'login' ? 'Log In' : 'Daftar'}
+            </span>
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-cream text-stone-500"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-harvest-dark hover:underline"
           >
-            <X className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
+            <span>Kembali ke Beranda</span>
           </button>
         </div>
+      </header>
 
-        {/* Mode Toggle */}
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-cream border border-cream-border">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setError('');
-            }}
-            className={`py-2 rounded-lg text-xs font-bold transition-colors ${
-              mode === 'login' ? 'bg-leaf text-white shadow-sm' : 'text-stone-600'
-            }`}
-          >
-            Masuk
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setError('');
-            }}
-            className={`py-2 rounded-lg text-xs font-bold transition-colors ${
-              mode === 'register' ? 'bg-leaf text-white shadow-sm' : 'text-stone-600'
-            }`}
-          >
-            Daftar Baru
-          </button>
+      {/* Main Split Hero Full Screen (Hijau Kebun di Desktop, Clean Responsive di HP) */}
+      <main className="flex-1 bg-gradient-to-br from-leaf via-leaf to-leaf-dark flex items-center justify-center px-4 py-6 sm:py-10">
+        <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Kolom Kiri (Brand Showcase di Desktop) */}
+          <div className="hidden lg:flex lg:col-span-6 flex-col items-center text-center text-white space-y-6 px-6">
+            <div className="w-28 h-28 rounded-3xl bg-white/15 backdrop-blur border border-white/25 flex items-center justify-center shadow-xl">
+              <Sprout className="w-16 h-16 text-amber-300" />
+            </div>
+            <div className="space-y-2.5 max-w-md">
+              <h1 className="font-display text-4xl font-bold tracking-tight">
+                PasarSegar
+              </h1>
+              <p className="text-lg font-medium text-white/95">
+                Panen Segar Langsung dari Kebun ke Dapur Anda
+              </p>
+              <p className="text-sm text-white/75 leading-relaxed">
+                Platform e-commerce agrikultur yang menghubungkan petani lokal terverifikasi dengan keluarga dan dapur bisnis F&amp;B secara transparan.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 w-full max-w-md pt-2 text-xs">
+              <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
+                <Leaf className="w-5 h-5 text-amber-300 mx-auto mb-1" />
+                <span className="font-semibold block">Panen Pagi</span>
+              </div>
+              <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
+                <Truck className="w-5 h-5 text-amber-300 mx-auto mb-1" />
+                <span className="font-semibold block">Kirim Cepat</span>
+              </div>
+              <div className="p-3 rounded-2xl bg-white/10 border border-white/15">
+                <ShieldCheck className="w-5 h-5 text-amber-300 mx-auto mb-1" />
+                <span className="font-semibold block">Garansi Segar</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Kolom Kanan (Kartu Form Log In / Daftar Responsif HP & Desktop) */}
+          <div className="lg:col-span-6 flex justify-center">
+            <div className="bg-white w-full max-w-[440px] rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5">
+              {/* Header Form + Toggle QR */}
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xl sm:text-2xl font-bold text-stone-800">
+                  {mode === 'login' ? 'Log In' : 'Daftar'}
+                </h2>
+
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={() => setQrMode(!qrMode)}
+                    className="flex items-center gap-2 group"
+                  >
+                    <span className="px-2.5 py-1.5 rounded-md bg-amber-50 border border-amber-300 text-xs font-bold text-amber-700 leading-tight text-left">
+                      {qrMode ? 'Log in dengan Sandi' : 'Log in dengan QR'}
+                    </span>
+                    <div className="w-9 h-9 rounded-lg border border-leaf/30 bg-leaf-light/60 flex items-center justify-center text-leaf group-hover:bg-leaf group-hover:text-white transition-colors">
+                      <QrCode className="w-5 h-5" />
+                    </div>
+                  </button>
+                )}
+              </div>
+
+              {qrMode && mode === 'login' ? (
+                <div className="py-8 text-center space-y-3 border border-stone-200 rounded-xl bg-stone-50/70">
+                  <div className="w-40 h-40 mx-auto rounded-xl bg-white border border-stone-200 p-3 flex items-center justify-center shadow-sm">
+                    <QrCode className="w-32 h-32 text-stone-800" />
+                  </div>
+                  <p className="text-xs font-semibold text-stone-700 px-4">
+                    Pindai kode QR melalui aplikasi mobile <span className="text-leaf font-bold">PasarSegar</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setQrMode(false)}
+                    className="text-xs font-bold text-leaf hover:underline"
+                  >
+                    Kembali ke Login Email &amp; Kata Sandi
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Pilihan Peran Publik saat Daftar Baru */}
+                  {mode === 'register' && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRoleTab('pembeli')}
+                        className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg border text-xs font-bold transition-colors ${
+                          roleTab === 'pembeli'
+                            ? 'bg-leaf-light border-leaf text-leaf'
+                            : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50'
+                        }`}
+                      >
+                        <User className="w-4 h-4" /> Pembeli / F&amp;B
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRoleTab('penjual')}
+                        className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg border text-xs font-bold transition-colors ${
+                          roleTab === 'penjual'
+                            ? 'bg-leaf-light border-leaf text-leaf'
+                            : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50'
+                        }`}
+                      >
+                        <Store className="w-4 h-4" /> Mitra Petani
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Form Input */}
+                  <form onSubmit={handleSubmit} className="space-y-3">
+                    {mode === 'register' && roleTab === 'pembeli' && (
+                      <>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Nama Lengkap / Nama Usaha F&B"
+                          value={form.nama_lengkap}
+                          onChange={(e) => updateField('nama_lengkap', e.target.value)}
+                          className="w-full rounded-lg border border-stone-300 focus:border-leaf focus:ring-1 focus:ring-leaf outline-none px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400"
+                        />
+                        <input
+                          type="tel"
+                          required
+                          placeholder="Nomor Telepon / WhatsApp"
+                          value={form.no_telpon}
+                          onChange={(e) => updateField('no_telpon', e.target.value)}
+                          className="w-full rounded-lg border border-stone-300 focus:border-leaf focus:ring-1 focus:ring-leaf outline-none px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400"
+                        />
+                        <textarea
+                          rows={2}
+                          placeholder="Alamat Pengiriman Lengkap"
+                          value={form.alamat_pengiriman}
+                          onChange={(e) => updateField('alamat_pengiriman', e.target.value)}
+                          className="w-full rounded-lg border border-stone-300 focus:border-leaf focus:ring-1 focus:ring-leaf outline-none px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400"
+                        />
+                      </>
+                    )}
+
+                    {mode === 'register' && roleTab === 'penjual' && (
+                      <>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Nama Toko Mitra / Kelompok Tani"
+                          value={form.nama_toko_mitra}
+                          onChange={(e) => updateField('nama_toko_mitra', e.target.value)}
+                          className="w-full rounded-lg border border-stone-300 focus:border-leaf focus:ring-1 focus:ring-leaf outline-none px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400"
+                        />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Nama Lengkap Petani"
+                          value={form.nama_petani}
+                          onChange={(e) => updateField('nama_petani', e.target.value)}
+                          className="w-full rounded-lg border border-stone-300 focus:border-leaf focus:ring-1 focus:ring-leaf outline-none px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400"
+                        />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Lokasi Lahan (Contoh: Lembang, Bandung Barat)"
+                          value={form.lokasi_lahan}
+                          onChange={(e) => updateField('lokasi_lahan', e.target.value)}
+                          className="w-full rounded-lg border border-stone-300 focus:border-leaf focus:ring-1 focus:ring-leaf outline-none px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400"
+                        />
+                        <input
+                          type="tel"
+                          required
+                          placeholder="Nomor Telepon / WhatsApp"
+                          value={form.no_telpon}
+                          onChange={(e) => updateField('no_telpon', e.target.value)}
+                          className="w-full rounded-lg border border-stone-300 focus:border-leaf focus:ring-1 focus:ring-leaf outline-none px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400"
+                        />
+                      </>
+                    )}
+
+                    <input
+                      type="email"
+                      required
+                      placeholder="No. Handphone / Email"
+                      value={form.email}
+                      onChange={(e) => updateField('email', e.target.value)}
+                      className="w-full rounded-lg border border-stone-300 focus:border-leaf focus:ring-1 focus:ring-leaf outline-none px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400"
+                    />
+
+                    <div className="relative flex items-center rounded-lg border border-stone-300 focus-within:border-leaf focus-within:ring-1 focus-within:ring-leaf">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        placeholder="Password"
+                        value={form.password}
+                        onChange={(e) => updateField('password', e.target.value)}
+                        className="w-full rounded-lg px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 outline-none pr-28"
+                      />
+                      <div className="absolute right-2.5 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="text-stone-400 hover:text-stone-600 p-1"
+                          aria-label="Tampilkan password"
+                        >
+                          {showPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                        </button>
+                        {mode === 'login' && (
+                          <button
+                            type="button"
+                            onClick={() => setError('Silakan gunakan akun demo atau hubungi Admin untuk reset sandi.')}
+                            className="text-xs font-medium text-blue-600 hover:underline border-l border-stone-200 pl-2 leading-tight text-left"
+                          >
+                            Lupa<br />Password?
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {error && (
+                      <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs font-medium text-red-700">
+                        {error}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full py-2.5 rounded-lg bg-harvest hover:bg-harvest-dark text-white font-bold text-sm uppercase tracking-wide shadow-sm transition-colors"
+                    >
+                      {submitting ? 'Memproses...' : mode === 'login' ? 'LOG IN' : 'BERIKUTNYA'}
+                    </button>
+
+                    <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer select-none pt-0.5">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="rounded border-stone-300 text-leaf focus:ring-leaf"
+                      />
+                      <span>Tetap Login</span>
+                    </label>
+                  </form>
+
+                  {/* Divider ATAU */}
+                  <div className="flex items-center gap-3">
+                    <div className="h-px flex-1 bg-stone-200" />
+                    <span className="text-xs font-medium text-stone-400 uppercase">ATAU</span>
+                    <div className="h-px flex-1 bg-stone-200" />
+                  </div>
+
+                  {/* Social Login Buttons: Facebook, Google, Apple */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleSocialLogin('Facebook')}
+                      className="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition-colors"
+                    >
+                      <svg className="w-4 h-4 text-[#1877F2]" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
+                      </svg>
+                      <span>Facebook</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleSocialLogin('Google')}
+                      className="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition-colors"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z" />
+                        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z" />
+                        <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z" />
+                        <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.1 7.4 24 12 24z" />
+                      </svg>
+                      <span>Google</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleSocialLogin('Apple')}
+                      className="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition-colors"
+                    >
+                      <svg className="w-4 h-4 text-stone-900" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
+                      </svg>
+                      <span>Apple</span>
+                    </button>
+                  </div>
+
+                  {/* Terms & Switch Mode Footer */}
+                  <div className="text-center space-y-3 pt-1">
+                    <p className="text-xs text-stone-500 leading-relaxed px-2">
+                      Dengan {mode === 'login' ? 'login' : 'mendaftar'}, kamu menyetujui{' '}
+                      <span className="text-harvest-dark font-medium">Syarat, Ketentuan dan Kebijakan</span>{' '}
+                      dari PasarSegar &amp; <span className="text-harvest-dark font-medium">Kebijakan Privasi</span>.
+                    </p>
+
+                    <p className="text-xs text-stone-500">
+                      {mode === 'login' ? (
+                        <>
+                          Baru di PasarSegar?{' '}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMode('register');
+                              setError('');
+                            }}
+                            className="font-bold text-harvest-dark hover:underline"
+                          >
+                            Daftar
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          Punya akun?{' '}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMode('login');
+                              setError('');
+                            }}
+                            className="font-bold text-harvest-dark hover:underline"
+                          >
+                            Log In
+                          </button>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {/* Quick Demo Logins (3 Peran Utama untuk Presentasi) */}
+              <div className="pt-3 border-t border-stone-200 space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  Masuk Cepat Akun Demo (3 Peran)
+                </p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleQuickDemo('siti@pasarsegar.id', 'pasarsegar123', 'pembeli')}
+                    className="px-2.5 py-2 rounded-lg bg-stone-50 hover:bg-leaf-light border border-stone-200 text-xs text-left transition-colors"
+                  >
+                    <span className="block font-bold text-leaf text-xs">Pembeli</span>
+                    <span className="text-xs text-stone-500 block truncate">Rumah &amp; F&amp;B</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleQuickDemo('hendra@kebunlembang.id', 'pasarsegar123', 'penjual')}
+                    className="px-2.5 py-2 rounded-lg bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200 text-xs text-left transition-colors"
+                  >
+                    <span className="block font-bold text-harvest-dark text-xs">Mitra Petani</span>
+                    <span className="text-xs text-stone-500 block truncate">Kebun Lembang</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleQuickDemo('admin@pasarsegar.id', 'pasarsegar123', 'admin')}
+                    className="px-2.5 py-2 rounded-lg bg-stone-50 hover:bg-stone-200/70 border border-stone-200 text-xs text-left transition-colors"
+                  >
+                    <span className="block font-bold text-stone-800 text-xs">Admin</span>
+                    <span className="text-xs text-stone-500 block truncate">Moderasi &amp; Ops</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-
-        {mode === 'register' && (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setRoleTab('pembeli')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold ${
-                roleTab === 'pembeli'
-                  ? 'bg-leaf-light border-leaf text-leaf'
-                  : 'bg-cream border-cream-border text-stone-600'
-              }`}
-            >
-              <User className="w-4 h-4" /> Pembeli / F&amp;B
-            </button>
-            <button
-              type="button"
-              onClick={() => setRoleTab('penjual')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold ${
-                roleTab === 'penjual'
-                  ? 'bg-leaf-light border-leaf text-leaf'
-                  : 'bg-cream border-cream-border text-stone-600'
-              }`}
-            >
-              <Store className="w-4 h-4" /> Mitra Petani
-            </button>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {mode === 'register' && roleTab === 'pembeli' && (
-            <>
-              <input
-                type="text"
-                required
-                placeholder="Nama Lengkap / Nama Usaha F&B"
-                value={form.nama_lengkap}
-                onChange={(e) => updateField('nama_lengkap', e.target.value)}
-                className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="tel"
-                required
-                placeholder="Nomor Telepon / WhatsApp"
-                value={form.no_telpon}
-                onChange={(e) => updateField('no_telpon', e.target.value)}
-                className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-              />
-              <textarea
-                rows={2}
-                placeholder="Alamat Pengiriman Lengkap"
-                value={form.alamat_pengiriman}
-                onChange={(e) => updateField('alamat_pengiriman', e.target.value)}
-                className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-              />
-            </>
-          )}
-
-          {mode === 'register' && roleTab === 'penjual' && (
-            <>
-              <input
-                type="text"
-                required
-                placeholder="Nama Toko Mitra / Kelompok Tani"
-                value={form.nama_toko_mitra}
-                onChange={(e) => updateField('nama_toko_mitra', e.target.value)}
-                className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                required
-                placeholder="Nama Lengkap Petani"
-                value={form.nama_petani}
-                onChange={(e) => updateField('nama_petani', e.target.value)}
-                className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                required
-                placeholder="Lokasi Lahan (Contoh: Lembang, Bandung Barat)"
-                value={form.lokasi_lahan}
-                onChange={(e) => updateField('lokasi_lahan', e.target.value)}
-                className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="tel"
-                required
-                placeholder="Nomor Telepon / WhatsApp"
-                value={form.no_telpon}
-                onChange={(e) => updateField('no_telpon', e.target.value)}
-                className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-              />
-            </>
-          )}
-
-          <input
-            type="email"
-            required
-            placeholder="Alamat Email"
-            value={form.email}
-            onChange={(e) => updateField('email', e.target.value)}
-            className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-          />
-          <input
-            type="password"
-            required
-            placeholder="Kata Sandi"
-            value={form.password}
-            onChange={(e) => updateField('password', e.target.value)}
-            className="w-full rounded-xl border border-cream-border bg-cream px-3.5 py-2.5 text-sm"
-          />
-
-          {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700">
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-2.5 rounded-xl bg-leaf hover:bg-leaf-dark text-white font-bold text-sm shadow-sm transition-colors"
-          >
-            {submitting ? 'Memproses...' : mode === 'login' ? 'Masuk Sekarang' : 'Buat Akun'}
-          </button>
-        </form>
-
-        {/* Quick Demo Logins */}
-        {mode === 'login' && (
-          <div className="pt-3 border-t border-cream-border space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-              Masuk Cepat Akun Demo (Seed Data)
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo('siti@pasarsegar.id', 'pasarsegar123', 'pembeli')}
-                className="px-3 py-2 rounded-xl bg-cream hover:bg-leaf-light border border-cream-border text-xs font-semibold text-stone-700 text-left"
-              >
-                <span className="block font-bold text-leaf">Pembeli (Siti)</span>
-                <span className="text-[10px] text-stone-500">Rumah Tangga</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo('bistro@pasarsegar.id', 'pasarsegar123', 'pembeli')}
-                className="px-3 py-2 rounded-xl bg-cream hover:bg-leaf-light border border-cream-border text-xs font-semibold text-stone-700 text-left"
-              >
-                <span className="block font-bold text-leaf">Bisnis F&amp;B</span>
-                <span className="text-[10px] text-stone-500">Bistro Nusantara</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo('hendra@kebunlembang.id', 'pasarsegar123', 'penjual')}
-                className="px-3 py-2 rounded-xl bg-harvest-light hover:bg-harvest/20 border border-harvest/30 text-xs font-semibold text-stone-700 text-left"
-              >
-                <span className="block font-bold text-harvest-dark">Mitra Petani</span>
-                <span className="text-[10px] text-stone-500">Kebun Lembang</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo('admin@pasarsegar.id', 'pasarsegar123', 'admin')}
-                className="px-3 py-2 rounded-xl bg-cream hover:bg-stone-200/70 border border-cream-border text-xs font-semibold text-stone-700 text-left"
-              >
-                <span className="block font-bold text-stone-800">Admin</span>
-                <span className="text-[10px] text-stone-500">Moderasi &amp; Ops</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      </main>
     </div>
   );
 }

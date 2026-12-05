@@ -37,15 +37,22 @@ function MarketplaceApp() {
   const [toast, setToast] = useState('');
 
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [openStoreDirectly, setOpenStoreDirectly] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
 
-  // Switch automatically to Seller Dashboard if logged in as penjual
+  // Arahkan penjual ke dasbor hanya saat sesi awal dimuat atau baru login
+  const [initialRedirectDone, setInitialRedirectDone] = useState(false);
   useEffect(() => {
-    if (user?.role === 'penjual' && activeTab === 'beranda') {
-      setActiveTab('seller');
+    if (!user) {
+      setInitialRedirectDone(false);
+      return;
     }
-  }, [user, activeTab]);
+    if (!initialRedirectDone && user.role === 'penjual') {
+      setActiveTab('seller');
+      setInitialRedirectDone(true);
+    }
+  }, [user, initialRedirectDone]);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -97,7 +104,7 @@ function MarketplaceApp() {
   };
 
   return (
-    <div className="min-h-screen bg-cream text-stone-800 flex flex-col">
+    <div className="min-h-screen overflow-x-hidden bg-cream text-stone-800 flex flex-col">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -115,13 +122,24 @@ function MarketplaceApp() {
         </div>
       )}
 
+      {user?.role === 'admin' && activeTab === 'beranda' && (
+        <div className="bg-amber-100 border-b border-amber-300 text-amber-950 px-4 py-2 text-xs font-semibold text-center">
+          Mode Pratinjau Admin Aktif — Fitur transaksi dan keranjang belanja dinonaktifkan.
+        </div>
+      )}
+
       {/* Seller View */}
       {user?.role === 'penjual' && activeTab === 'seller' ? (
         <SellerDashboard onLoggedOut={() => setActiveTab('beranda')} />
       ) : user?.role === 'admin' && activeTab === 'admin' ? (
         <AdminDashboard />
       ) : activeTab === 'pesanan' && user ? (
-        <OrdersView />
+        <OrdersView
+          onOpenStore={(item) => {
+            setOpenStoreDirectly(true);
+            setSelectedProduct(item);
+          }}
+        />
       ) : activeTab === 'akun' && user ? (
         <AccountView onLoggedOut={() => setActiveTab('beranda')} />
       ) : activeTab === 'kategori' ? (
@@ -315,8 +333,13 @@ function MarketplaceApp() {
                 <ProductCard
                   key={product.id_produk}
                   product={product}
-                  onSelect={(p) => setSelectedProduct(p)}
+                  userRole={user?.role}
+                  onSelect={(p) => {
+                    setOpenStoreDirectly(false);
+                    setSelectedProduct(p);
+                  }}
                   onAddToCart={(p) => handleAddToCart(p, 1)}
+                  onManageProduct={() => setActiveTab('admin')}
                 />
               ))}
             </section>
@@ -327,8 +350,20 @@ function MarketplaceApp() {
       {selectedProduct && (
         <ProductDetailModal
           product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
+          initialStoreMode={openStoreDirectly}
+          userRole={user?.role}
+          onManageProduct={() => setActiveTab('admin')}
+          onClose={() => {
+            setSelectedProduct(null);
+            setOpenStoreDirectly(false);
+          }}
           onAddToCart={handleAddToCart}
+          onBuyNow={() => setCartOpen(true)}
+          onSelectStore={(sellerId) => {
+            setSelectedSellerId(String(sellerId));
+            setSelectedCategory('Semua');
+            setActiveTab('beranda');
+          }}
         />
       )}
 
