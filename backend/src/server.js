@@ -13,6 +13,7 @@ const productRoutes = require('./routes/products');
 const orderRoutes = require('./routes/orders');
 const sellerRoutes = require('./routes/seller');
 const adminRoutes = require('./routes/admin');
+const walletRoutes = require('./routes/wallet');
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
@@ -63,6 +64,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/seller', sellerRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/wallet', walletRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: `Endpoint ${req.originalUrl} tidak ditemukan.` });
