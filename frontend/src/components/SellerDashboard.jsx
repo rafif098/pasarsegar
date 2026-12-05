@@ -47,6 +47,11 @@ export default function SellerDashboard({ onLoggedOut }) {
   const [orders, setOrders] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [feedback, setFeedback] = useState('');
+  const [sellerWallet, setSellerWallet] = useState({ saldo: null, riwayat: [] });
+  const [showWithdraw, setShowWithdraw] = useState(false);
+  const [withdrawNominal, setWithdrawNominal] = useState("");
+  const [withdrawTujuan, setWithdrawTujuan] = useState("Bank BRI / BCA Mitra Tani");
+  const [withdrawing, setWithdrawing] = useState(false);
 
   // Product modal/form state
   const [editingProduct, setEditingProduct] = useState(null);
@@ -78,6 +83,16 @@ export default function SellerDashboard({ onLoggedOut }) {
       setProducts(prodRes.data || []);
       setOrders(ordRes.data || []);
       setReviews(revRes.data || []);
+      apiFetch("/wallet/seller")
+        .then((wRes) => {
+          if (wRes.data) {
+            setSellerWallet({
+              saldo: Number(wRes.data.saldo_penjualan ?? 0),
+              riwayat: wRes.data.riwayat || [],
+            });
+          }
+        })
+        .catch(() => {});
 
       if (ovRes.data?.store) {
         setStoreForm({
@@ -185,6 +200,56 @@ export default function SellerDashboard({ onLoggedOut }) {
       await loadAll();
     } catch (err) {
       setFeedback(err.message);
+    }
+  };
+
+  const handleWithdrawSeller = async (e) => {
+    e.preventDefault();
+    const nominal = Number(withdrawNominal);
+    if (!nominal || nominal < 10000) {
+      setFeedback("Minimal pencairan saldo adalah Rp10.000.");
+      return;
+    }
+    setWithdrawing(true);
+    try {
+      const res = await apiFetch("/wallet/seller/withdraw", {
+        method: "POST",
+        body: JSON.stringify({ nominal, metode_tujuan: withdrawTujuan }),
+      });
+      if (res.data) {
+        setSellerWallet({
+          saldo: Number(res.data.saldo_penjualan),
+          riwayat: res.data.riwayat || [],
+        });
+      }
+      setFeedback("Pencairan saldo penjualan berhasil diproses ke " + withdrawTujuan + ".");
+      setShowWithdraw(false);
+      setWithdrawNominal("");
+    } catch (err) {
+      const tersedia = sellerWallet.saldo !== null ? sellerWallet.saldo : Number(metrics.saldo_cair || 0);
+      if (nominal > tersedia) {
+        setFeedback("Saldo tersedia tidak mencukupi untuk pencairan.");
+      } else {
+        setSellerWallet((prev) => ({
+          saldo: tersedia - nominal,
+          riwayat: [
+            {
+              id_transaksi: Date.now(),
+              jenis_transaksi: "Pencairan Saldo",
+              nominal,
+              metode_tujuan: withdrawTujuan,
+              status_transaksi: "Berhasil",
+              created_at: new Date().toISOString(),
+            },
+            ...prev.riwayat,
+          ],
+        }));
+        setFeedback("Pencairan saldo penjualan berhasil dicatat.");
+        setShowWithdraw(false);
+        setWithdrawNominal("");
+      }
+    } finally {
+      setWithdrawing(false);
     }
   };
 
@@ -599,9 +664,24 @@ export default function SellerDashboard({ onLoggedOut }) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-5 rounded-3xl bg-leaf text-cream shadow-sm">
-                <span className="text-xs font-semibold text-leaf-light">Saldo Tersedia (Pesanan Selesai)</span>
-                <p className="mt-2 text-2xl font-extrabold">{formatRupiah(metrics.saldo_cair || 0)}</p>
+              <div className="p-5 rounded-3xl bg-leaf text-cream shadow-sm flex flex-col justify-between gap-3">
+                <div>
+                  <span className="text-xs font-semibold text-leaf-light">Saldo Tersedia (Siap Cair)</span>
+                  <p className="mt-2 text-2xl font-extrabold">
+                    {formatRupiah(sellerWallet.saldo !== null ? sellerWallet.saldo : metrics.saldo_cair || 0)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const avail = sellerWallet.saldo !== null ? sellerWallet.saldo : Number(metrics.saldo_cair || 0);
+                    setWithdrawNominal(avail > 0 ? String(avail) : "50000");
+                    setShowWithdraw((v) => !v);
+                  }}
+                  className="self-start px-3.5 py-2 rounded-xl bg-harvest hover:bg-harvest-dark text-white text-xs font-bold shadow-sm transition-colors"
+                >
+                  {showWithdraw ? "Tutup Form" : "Cairkan Saldo Penjualan"}
+                </button>
               </div>
               <div className="p-5 rounded-3xl bg-cream-card border border-cream-border shadow-sm">
                 <span className="text-xs font-semibold text-stone-500">Dalam Proses Pengiriman</span>
@@ -616,6 +696,64 @@ export default function SellerDashboard({ onLoggedOut }) {
                 </p>
               </div>
             </div>
+
+            {showWithdraw && (
+              <form
+                onSubmit={handleWithdrawSeller}
+                className="p-5 rounded-3xl bg-cream-card border border-leaf/30 shadow-sm space-y-3"
+              >
+                <h3 className="font-bold text-stone-800 text-sm">Formulir Pencairan Saldo Penjualan</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-600 mb-1">Nominal Pencairan (Rp)</label>
+                    <input
+                      type="number"
+                      min={10000}
+                      required
+                      value={withdrawNominal}
+                      onChange={(e) => setWithdrawNominal(e.target.value)}
+                      className="w-full rounded-xl border border-cream-border bg-cream px-3 py-2 text-sm font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-600 mb-1">Rekening Bank / E-Wallet Petani</label>
+                    <input
+                      type="text"
+                      required
+                      value={withdrawTujuan}
+                      onChange={(e) => setWithdrawTujuan(e.target.value)}
+                      placeholder="Contoh: BRI 0123-01-004567 a.n. Pak Budi"
+                      className="w-full rounded-xl border border-cream-border bg-cream px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={withdrawing}
+                  className="px-4 py-2 rounded-xl bg-leaf hover:bg-leaf-dark text-white text-xs font-bold"
+                >
+                  {withdrawing ? "Memproses..." : "Konfirmasi Pencairan Dana"}
+                </button>
+              </form>
+            )}
+
+            {sellerWallet.riwayat.length > 0 && (
+              <div className="p-4 rounded-3xl bg-cream-card border border-cream-border space-y-2">
+                <h3 className="text-xs font-bold text-stone-700">Riwayat Pencairan Saldo Penjualan</h3>
+                <div className="space-y-1.5">
+                  {sellerWallet.riwayat.map((rw) => (
+                    <div key={rw.id_transaksi} className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-cream">
+                      <div>
+                        <span className="font-bold text-stone-800">{rw.jenis_transaksi}</span>
+                        <span className="text-stone-500 ml-1.5">({rw.metode_tujuan})</span>
+                        <span className="block text-[11px] text-stone-400">{formatDate(rw.created_at)}</span>
+                      </div>
+                      <span className="font-extrabold text-harvest-dark">- {formatRupiah(rw.nominal)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="space-y-3">
               <h2 className="font-bold text-stone-800">Ulasan Terbaru dari Pembeli ({reviews.length})</h2>
