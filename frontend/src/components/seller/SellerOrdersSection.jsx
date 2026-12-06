@@ -63,16 +63,19 @@ export default function SellerOrdersSection({
                   </p>
                 </div>
 
+                {(order.status_pembayaran !== 'Lunas' || ['Selesai', 'Dibatalkan'].includes(order.status_pesanan)) ? (
+                  <p className="text-xs font-semibold text-stone-500">
+                    Status: {order.status_pesanan} · Pembayaran: {order.status_pembayaran}
+                  </p>
+                ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1 min-w-0">
                   <select
-                    value={edit.status_pesanan}
+                    value={edit.status_pesanan === 'Menunggu' ? 'Diproses' : edit.status_pesanan}
                     onChange={(e) => onUpdateDraft(order.id_pesanan, 'status_pesanan', e.target.value, order)}
                     className="w-full min-w-0 rounded-xl border border-cream-border bg-cream px-3 py-2 text-xs font-bold"
                   >
-                    <option value="Menunggu">Menunggu</option>
                     <option value="Diproses">Diproses</option>
                     <option value="Dikirim">Dikirim</option>
-                    <option value="Selesai">Selesai</option>
                   </select>
                   <input
                     type="text"
@@ -96,6 +99,7 @@ export default function SellerOrdersSection({
                     <Truck className="w-3.5 h-3.5 shrink-0" /> Simpan Status
                   </button>
                 </div>
+                )}
               </div>
             );
           })}

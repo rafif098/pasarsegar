@@ -7,6 +7,7 @@ const ORDER_BADGES = {
   Diproses: 'bg-blue-100 text-blue-800 border-blue-200',
   Dikirim: 'bg-harvest-light text-harvest-dark border-harvest/30',
   Selesai: 'bg-leaf-light text-leaf border-leaf/30',
+  Dibatalkan: 'bg-red-100 text-red-700 border-red-200',
 };
 
 const DELIVERY_STEPS = ['Sedang Dikemas', 'Di Jalan', 'Diterima'];
@@ -37,6 +38,15 @@ export default function OrdersView({ onOpenStore }) {
     try {
       await apiFetch(`/orders/${orderId}/confirm`, { method: 'PUT' });
       setFeedback('Pesanan dikonfirmasi diterima!');
+      await loadOrders();
+    } catch (err) {
+      setFeedback(err.message);
+    }
+  };
+
+  const handleCheckPayment = async (orderId) => {
+    try {
+      await apiFetch(`/orders/${orderId}/check-payment`, { method: 'POST' });
       await loadOrders();
     } catch (err) {
       setFeedback(err.message);
@@ -125,7 +135,7 @@ export default function OrdersView({ onOpenStore }) {
                       </span>
                     </div>
                     <p className="text-xs text-stone-500 mt-0.5">
-                      {formatDate(order.tanggal_pesanan)} · Pembayaran: <strong>{order.metode_pembayaran}</strong>
+                      {formatDate(order.tanggal_pesanan)} · Pembayaran: <strong>{order.status_pembayaran}</strong>
                     </p>
                   </div>
                   <div className="text-left sm:text-right min-w-0">
@@ -251,7 +261,24 @@ export default function OrdersView({ onOpenStore }) {
                   })}
                 </div>
 
-                {order.status_pesanan !== 'Selesai' && (
+                {order.status_pembayaran === 'Menunggu' && order.status_pesanan === 'Menunggu' && (
+                  <div className="flex flex-wrap justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCheckPayment(order.id_pesanan)}
+                      className="px-4 py-2 rounded-xl border border-cream-border text-xs font-bold text-stone-700"
+                    >
+                      Cek Status Bayar
+                    </button>
+                    {order.payment_url && (
+                      <a href={order.payment_url} className="px-4 py-2 rounded-xl bg-harvest text-white text-xs font-bold">
+                        Bayar Sekarang
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {order.status_pesanan === 'Dikirim' && order.status_pembayaran === 'Lunas' && (
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 min-w-0">
                     <span className="text-xs text-stone-500 inline-flex items-center gap-1 min-w-0">
                       <Clock className="w-3.5 h-3.5" /> Sudah menerima paket dalam kondisi segar?

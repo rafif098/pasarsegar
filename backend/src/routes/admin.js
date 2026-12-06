@@ -23,7 +23,7 @@ router.get('/overview', async (req, res) => {
       db.query(buyerQuery),
       db.query('SELECT COUNT(*)::int AS total FROM penjual'),
       db.query('SELECT COUNT(*)::int AS total FROM produk'),
-      db.query('SELECT COUNT(*)::int AS total, COALESCE(SUM(total_bayar), 0)::float8 AS gmv FROM pesanan'),
+      db.query('SELECT COUNT(*)::int AS total, COALESCE(SUM(total_bayar) FILTER (WHERE status_pembayaran = \'Lunas\'), 0)::float8 AS gmv FROM pesanan'),
     ]);
 
     return res.json({

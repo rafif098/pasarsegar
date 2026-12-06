@@ -14,6 +14,8 @@ const orderRoutes = require('./routes/orders');
 const sellerRoutes = require('./routes/seller');
 const adminRoutes = require('./routes/admin');
 const walletRoutes = require('./routes/wallet');
+const paymentRoutes = require('./routes/payments');
+const payment = require('./services/payment');
 
 if (process.env.NODE_ENV === 'production' && !process.env.CORS_ORIGIN) {
   throw new Error('CORS_ORIGIN wajib diisi di production.');
@@ -71,6 +73,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/seller', sellerRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/wallet', walletRoutes);
+app.use('/api/payments', paymentRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: `Endpoint ${req.originalUrl} tidak ditemukan.` });
@@ -82,6 +85,9 @@ app.use((err, req, res, _next) => {
 });
 
 if (require.main === module) {
+  if (payment.isConfigured()) {
+    setInterval(() => payment.sweepUnpaid().catch((err) => console.error('Sweep pembayaran:', err.message)), 5 * 60 * 1000).unref();
+  }
   app.listen(PORT, () => {
     console.log(`PasarSegar backend running on http://localhost:${PORT}`);
   });

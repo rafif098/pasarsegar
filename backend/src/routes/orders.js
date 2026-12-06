@@ -2,10 +2,11 @@ const express = require('express');
 const db = require('../config/db');
 const { catalogCache } = require('../utils/cache');
 const { authenticateToken, authorizeRoles } = require('../middleware/auth');
+const payment = require('../services/payment');
 
 const router = express.Router();
 
-const VALID_PAYMENT_METHODS = ['Transfer', 'COD'];
+const VALID_PAYMENT_METHODS = ['Transfer'] // 'Transfer' = bayar online lewat Midtrans; COD dimatikan dulu;
 
 // POST /api/orders - Buyer checkout
 router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) => {
@@ -21,7 +22,12 @@ router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) 
     return res.status(400).json({ success: false, message: 'Alamat pengiriman wajib diisi.' });
   }
 
+  if (!payment.isConfigured()) {
+    return res.status(503).json({ success: false, message: 'Pembayaran online belum dikonfigurasi.' });
+  }
+
   const client = await db.pool.connect();
+  let committed = false;
   try {
     await client.query('BEGIN');
 
@@ -108,19 +114,33 @@ router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) 
       [alamat_pengiriman.trim(), req.user.id]
     );
 
+    const midtransOrderId = `PS-${order.id_pesanan}-${Date.now()}`;
+    await client.query('UPDATE pesanan SET midtrans_order_id = $1 WHERE id_pesanan = $2', [midtransOrderId, order.id_pesanan]);
+
     await client.query('COMMIT');
+    committed = true;
     await catalogCache.invalidatePrefix('catalog:');
     for (const item of verifiedItems) {
       await catalogCache.del(`product:${item.id_produk}`);
     }
 
+    let paymentUrl;
+    try {
+      paymentUrl = await payment.createTransaction({ orderId: midtransOrderId, amount: Math.round(totalBayar) });
+    } catch (err) {
+      console.error('Buat transaksi Midtrans gagal:', err.message);
+      await payment.cancelUnpaid(order.id_pesanan);
+      return res.status(502).json({ success: false, message: 'Gagal menghubungi layanan pembayaran. Silakan coba lagi.' });
+    }
+    await db.query('UPDATE pesanan SET payment_url = $1 WHERE id_pesanan = $2', [paymentUrl, order.id_pesanan]);
+
     return res.status(201).json({
       success: true,
-      message: 'Pesanan berhasil dibuat!',
-      data: { ...order, total_bayar: Number(order.total_bayar) },
+      message: 'Pesanan dibuat, lanjutkan pembayaran.',
+      data: { ...order, total_bayar: Number(order.total_bayar), payment_url: paymentUrl },
     });
   } catch (err) {
-    await client.query('ROLLBACK');
+    if (!committed) await client.query('ROLLBACK');
     if (err.message === 'INVALID_ITEM') {
       return res.status(400).json({ success: false, message: 'Data produk atau jumlah beli tidak valid.' });
     }
@@ -156,6 +176,8 @@ router.get('/my', authenticateToken, authorizeRoles('pembeli'), async (req, res)
         o.metode_pembayaran,
         o.alamat_pengiriman,
         o.catatan,
+        o.status_pembayaran,
+        o.payment_url,
         pg.id_pengiriman,
         pg.nama_kurir,
         pg.no_resi,
@@ -223,13 +245,13 @@ router.put('/:id/confirm', authenticateToken, authorizeRoles('pembeli'), async (
       await client.query('BEGIN');
       const orderRes = await client.query(
         `UPDATE pesanan SET status_pesanan = 'Selesai'
-         WHERE id_pesanan = $1 AND id_pengguna = $2 AND status_pesanan != 'Selesai'
+         WHERE id_pesanan = $1 AND id_pengguna = $2 AND status_pesanan = 'Dikirim' AND status_pembayaran = 'Lunas'
          RETURNING id_pesanan`,
         [orderId, req.user.id]
       );
       if (orderRes.rowCount === 0) {
         await client.query('ROLLBACK');
-        return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan atau sudah selesai.' });
+        return res.status(404).json({ success: false, message: 'Pesanan belum bisa dikonfirmasi (harus lunas dan sudah dikirim).' });
       }
       await client.query(
         `UPDATE pengiriman
@@ -266,6 +288,26 @@ router.put('/:id/confirm', authenticateToken, authorizeRoles('pembeli'), async (
   } catch (err) {
     console.error('Confirm order error:', err);
     return res.status(500).json({ success: false, message: 'Gagal mengkonfirmasi penerimaan pesanan.' });
+  }
+});
+
+// POST /api/orders/:id/check-payment - Tanya status terbaru ke Midtrans
+router.post('/:id/check-payment', authenticateToken, authorizeRoles('pembeli'), async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT id_pesanan, midtrans_order_id,
+              tanggal_pesanan < NOW() - make_interval(mins => $3) AS expired
+       FROM pesanan WHERE id_pesanan = $1 AND id_pengguna = $2 AND midtrans_order_id IS NOT NULL`,
+      [Number(req.params.id), req.user.id, payment.EXPIRY_MINUTES + 30]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    }
+    await payment.syncOrder(result.rows[0]);
+    return res.json({ success: true, message: 'Status pembayaran diperbarui.' });
+  } catch (err) {
+    console.error('Check payment error:', err);
+    return res.status(502).json({ success: false, message: 'Gagal mengecek status pembayaran.' });
   }
 });
 

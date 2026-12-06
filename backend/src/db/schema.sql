@@ -138,3 +138,12 @@ CREATE TABLE IF NOT EXISTS transaksi_saldo (
 
 CREATE INDEX IF NOT EXISTS idx_transaksi_saldo_pengguna ON transaksi_saldo(id_pengguna);
 CREATE INDEX IF NOT EXISTS idx_transaksi_saldo_penjual ON transaksi_saldo(id_penjual);
+
+-- Tahap 2: pembayaran online (Midtrans)
+ALTER TABLE pesanan ADD COLUMN IF NOT EXISTS status_pembayaran VARCHAR(20) NOT NULL DEFAULT 'Menunggu';
+ALTER TABLE pesanan ADD COLUMN IF NOT EXISTS midtrans_order_id VARCHAR(50) UNIQUE;
+ALTER TABLE pesanan ADD COLUMN IF NOT EXISTS payment_url TEXT;
+ALTER TABLE pesanan ADD COLUMN IF NOT EXISTS dibayar_at TIMESTAMPTZ;
+ALTER TABLE pesanan DROP CONSTRAINT IF EXISTS pesanan_status_pesanan_check;
+ALTER TABLE pesanan ADD CONSTRAINT pesanan_status_pesanan_check
+  CHECK (status_pesanan IN ('Menunggu', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'));

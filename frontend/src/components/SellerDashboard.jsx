@@ -187,6 +187,7 @@ export default function SellerDashboard({ onLoggedOut }) {
       nama_kurir: order.nama_kurir || 'Kurir PasarSegar Express',
       no_resi: order.no_resi || `PSG-2026-${String(order.id_pesanan).padStart(4, '0')}`,
     };
+    if (draft.status_pesanan === 'Menunggu') draft.status_pesanan = 'Diproses';
     try {
       await apiFetch(`/seller/orders/${order.id_pesanan}/status`, {
         method: 'PUT',

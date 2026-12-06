@@ -46,9 +46,9 @@ router.get('/overview', authenticateToken, authorizeRoles('penjual'), async (req
           COUNT(DISTINCT CASE WHEN o.status_pesanan = 'Diproses' THEN o.id_pesanan END)::int AS pesanan_diproses,
           COUNT(DISTINCT CASE WHEN o.status_pesanan = 'Dikirim' THEN o.id_pesanan END)::int AS pesanan_dikirim,
           COUNT(DISTINCT CASE WHEN o.status_pesanan = 'Selesai' THEN o.id_pesanan END)::int AS pesanan_selesai,
-          COALESCE(SUM(d.subtotal), 0)::float8 AS total_pendapatan,
-          COALESCE(SUM(CASE WHEN o.status_pesanan = 'Selesai' THEN d.subtotal ELSE 0 END), 0)::float8 AS saldo_cair,
-          COALESCE(SUM(CASE WHEN o.status_pesanan != 'Selesai' THEN d.subtotal ELSE 0 END), 0)::float8 AS saldo_tertahan
+          COALESCE(SUM(CASE WHEN o.status_pembayaran = 'Lunas' THEN d.subtotal ELSE 0 END), 0)::float8 AS total_pendapatan,
+          COALESCE(SUM(CASE WHEN o.status_pesanan = 'Selesai' AND o.status_pembayaran = 'Lunas' THEN d.subtotal ELSE 0 END), 0)::float8 AS saldo_cair,
+          COALESCE(SUM(CASE WHEN o.status_pesanan != 'Selesai' AND o.status_pembayaran = 'Lunas' THEN d.subtotal ELSE 0 END), 0)::float8 AS saldo_tertahan
         FROM detail_pesanan d
         JOIN produk p ON d.id_produk = p.id_produk
         JOIN pesanan o ON d.id_pesanan = o.id_pesanan
@@ -62,7 +62,7 @@ router.get('/overview', authenticateToken, authorizeRoles('penjual'), async (req
         FROM detail_pesanan d
         JOIN produk p ON d.id_produk = p.id_produk
         JOIN pesanan o ON d.id_pesanan = o.id_pesanan
-        WHERE p.id_penjual = $1 AND o.tanggal_pesanan >= CURRENT_DATE`,
+        WHERE p.id_penjual = $1 AND o.status_pembayaran = 'Lunas' AND o.tanggal_pesanan >= CURRENT_DATE`,
         [sellerId]
       ),
       db.query(
@@ -101,6 +101,7 @@ router.get('/orders', authenticateToken, authorizeRoles('penjual'), async (req, 
         o.tanggal_pesanan,
         o.status_pesanan,
         o.metode_pembayaran,
+        o.status_pembayaran,
         o.alamat_pengiriman,
         o.catatan,
         g.nama_lengkap AS nama_pembeli,
@@ -164,8 +165,8 @@ router.put('/orders/:id/status', authenticateToken, authorizeRoles('penjual'), a
   const orderId = Number(req.params.id);
   const { status_pesanan, nama_kurir, no_resi, status_pengiriman } = req.body;
 
-  const validOrderStatus = ['Menunggu', 'Diproses', 'Dikirim', 'Selesai'];
-  const validShipStatus = ['Sedang Dikemas', 'Di Jalan', 'Diterima'];
+  const validOrderStatus = ['Diproses', 'Dikirim']; // 'Selesai' hanya lewat konfirmasi pembeli
+  const validShipStatus = ['Sedang Dikemas', 'Di Jalan'];
 
   if (status_pesanan && !validOrderStatus.includes(status_pesanan)) {
     return res.status(400).json({ success: false, message: 'Status pesanan tidak valid.' });
@@ -188,6 +189,16 @@ router.put('/orders/:id/status', authenticateToken, authorizeRoles('penjual'), a
     if (check.rowCount === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan untuk toko Anda.' });
+    }
+
+    const orderState = await client.query(
+      'SELECT status_pesanan, status_pembayaran FROM pesanan WHERE id_pesanan = $1 FOR UPDATE',
+      [orderId]
+    );
+    const state = orderState.rows[0];
+    if (state.status_pembayaran !== 'Lunas' || ['Selesai', 'Dibatalkan'].includes(state.status_pesanan)) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ success: false, message: 'Pesanan belum lunas atau sudah ditutup.' });
     }
 
     let derivedShipStatus = status_pengiriman || null;

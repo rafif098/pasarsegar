@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, Trash2, Minus, Plus, ShoppingBag, CreditCard, Truck } from 'lucide-react';
+import { X, Trash2, Minus, Plus, ShoppingBag, CreditCard } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, formatRupiah } from '../utils/api';
 
 const PAYMENT_OPTIONS = [
-  { id: 'Transfer', label: 'Transfer Bank (BCA / Mandiri / BRI)', icon: CreditCard },
-  { id: 'COD', label: 'Bayar di Tempat (COD)', icon: Truck },
+  { id: 'Transfer', label: 'Bayar Online (via Midtrans)', icon: CreditCard },
 ];
 
 export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreated }) {
@@ -46,7 +45,7 @@ export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreate
 
     setSubmitting(true);
     try {
-      await apiFetch('/orders', {
+      const res = await apiFetch('/orders', {
         method: 'POST',
         body: JSON.stringify({
           items: items.map((i) => ({ id_produk: i.id_produk, jumlah_beli: i.jumlah_beli })),
@@ -59,6 +58,7 @@ export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreate
       setNotes('');
       onClose();
       onOrderCreated();
+      if (res.data?.payment_url) window.location.assign(res.data.payment_url);
     } catch (err) {
       setError(err.message);
     } finally {
