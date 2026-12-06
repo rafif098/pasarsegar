@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Trash2, Minus, Plus, ShoppingBag, CreditCard, Truck, Wallet } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +25,15 @@ export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreate
       setAddress(user.alamat_pengiriman);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -67,10 +77,15 @@ export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreate
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex justify-end">
-      <div className="w-full max-w-md bg-cream-card h-full flex flex-col shadow-2xl border-l border-cream-border">
-        <div className="px-5 py-4 border-b border-cream-border flex items-center justify-between">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[65] h-[100dvh] w-screen bg-stone-900/55 backdrop-blur-sm flex justify-end overscroll-contain"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-md bg-cream-card h-[100dvh] max-h-[100dvh] flex flex-col shadow-2xl border-l border-cream-border">
+        <div className="px-5 py-4 border-b border-cream-border flex items-center justify-between shrink-0 bg-cream-card">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-leaf" />
             <h2 className="font-display text-lg font-bold text-stone-800">Keranjang Belanja</h2>
@@ -85,7 +100,7 @@ export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreate
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
           {items.length === 0 ? (
             <div className="text-center py-14 space-y-3">
               <div className="w-16 h-16 mx-auto rounded-full bg-leaf-light flex items-center justify-center text-leaf">
@@ -218,7 +233,7 @@ export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreate
         </div>
 
         {items.length > 0 && (
-          <div className="p-5 border-t border-cream-border bg-cream-card space-y-3">
+          <div className="p-5 border-t border-cream-border bg-cream-card space-y-3 shrink-0">
             <div className="flex items-center justify-between">
               <span className="text-sm text-stone-600 font-medium">Total Pembayaran</span>
               <span className="text-xl font-extrabold text-leaf">{formatRupiah(totalPrice)}</span>
@@ -234,6 +249,7 @@ export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreate
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
