@@ -72,7 +72,7 @@ router.post('/register/penjual', async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const result = await db.query(
       `INSERT INTO penjual (nama_toko_mitra, nama_petani, email, password_hash, lokasi_lahan, no_telpon, rating_penjual, status_verifikasi)
-       VALUES ($1, $2, $3, $4, $5, $6, 5.00, 'Terverifikasi')
+       VALUES ($1, $2, $3, $4, $5, $6, 5.00, 'Menunggu')
        RETURNING id_penjual, nama_toko_mitra, nama_petani, email, lokasi_lahan, no_telpon, rating_penjual, status_verifikasi, created_at`,
       [
         nama_toko_mitra.trim(),
@@ -264,6 +264,101 @@ router.put('/profile', authenticateToken, async (req, res) => {
   } catch (err) {
     console.error('Update profile error:', err);
     return res.status(500).json({ success: false, message: 'Gagal memperbarui profil.' });
+  }
+});
+
+// Tambahkan di bagian atas backend/src/routes/auth.js
+const crypto = require('crypto');
+const { OAuth2Client } = require('google-auth-library');
+
+// Tambahkan sebelum `module.exports = router;` di backend/src/routes/auth.js
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+// Google OAuth Login (pembeli atau penjual terdaftar)
+router.post('/google', async (req, res) => {
+  try {
+    const { credential, role } = req.body;
+    if (!credential) {
+      return res.status(400).json({ success: false, message: 'Credential Google wajib dikirim.' });
+    }
+
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      return res.status(500).json({ success: false, message: 'GOOGLE_CLIENT_ID belum dikonfigurasi di server.' });
+    }
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: clientId,
+    });
+    const payload = ticket.getPayload();
+
+    if (!payload || !payload.email || !payload.email_verified) {
+      return res.status(401).json({ success: false, message: 'Token Google tidak valid atau email belum terverifikasi.' });
+    }
+
+    const normalizedEmail = payload.email.toLowerCase().trim();
+    const fullName = (payload.name || normalizedEmail.split('@')[0]).trim();
+
+    if (role === 'penjual') {
+      const sellerRes = await db.query('SELECT * FROM penjual WHERE email = $1', [normalizedEmail]);
+      if (sellerRes.rowCount === 0) {
+        return res.status(404).json({
+          success: false,
+          message: 'Email Google ini belum terdaftar sebagai mitra petani. Silakan daftar akun mitra petani terlebih dahulu.',
+        });
+      }
+
+      const seller = sellerRes.rows[0];
+      const { password_hash, ...safeSeller } = seller;
+      const token = generateToken({
+        id: seller.id_penjual,
+        email: seller.email,
+        role: 'penjual',
+        nama: seller.nama_petani,
+        toko: seller.nama_toko_mitra,
+      });
+
+      return res.json({
+        success: true,
+        token,
+        user: { ...safeSeller, id: seller.id_penjual, role: 'penjual' },
+      });
+    }
+
+    let userRes = await db.query('SELECT * FROM pengguna WHERE email = $1', [normalizedEmail]);
+    let user;
+
+    if (userRes.rowCount > 0) {
+      user = userRes.rows[0];
+    } else {
+      const randomPassword = crypto.randomBytes(32).toString('hex');
+      const passwordHash = await bcrypt.hash(randomPassword, 10);
+      const insertRes = await db.query(
+        `INSERT INTO pengguna (nama_lengkap, email, password_hash, no_telpon, alamat_pengiriman, role)
+         VALUES ($1, $2, $3, $4, $5, 'pembeli')
+         RETURNING id_pengguna, nama_lengkap, email, no_telpon, alamat_pengiriman, role, created_at`,
+        [fullName, normalizedEmail, passwordHash, '-', '']
+      );
+      user = insertRes.rows[0];
+    }
+
+    const { password_hash, ...safeUser } = user;
+    const token = generateToken({
+      id: user.id_pengguna,
+      email: user.email,
+      role: user.role,
+      nama: user.nama_lengkap,
+    });
+
+    return res.json({
+      success: true,
+      token,
+      user: { ...safeUser, id: user.id_pengguna },
+    });
+  } catch (err) {
+    console.error('Google auth error:', err);
+    return res.status(401).json({ success: false, message: 'Gagal memverifikasi login Google.' });
   }
 });
 

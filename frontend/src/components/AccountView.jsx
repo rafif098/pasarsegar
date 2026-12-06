@@ -91,21 +91,7 @@ export default function AccountView({ onLoggedOut }) {
       }
       setWalletModal(null);
     } catch (err) {
-      // Fallback simulasi lokal apabila endpoint backend wallet belum dimigrasi
-      const saldoBaru = walletModal === 'topup' ? saldo + nominal : saldo - nominal;
-      setSaldo(saldoBaru);
-      setRiwayatSaldo((prev) => [
-        {
-          id_transaksi: Date.now(),
-          jenis_transaksi: walletModal === 'topup' ? 'Top Up' : 'Tarik Dana',
-          nominal,
-          metode_tujuan: metodeTujuan,
-          status_transaksi: 'Berhasil',
-          created_at: new Date().toISOString(),
-        },
-        ...prev,
-      ]);
-      setWalletModal(null);
+      setWalletMsg(err.message);
     } finally {
       setWalletLoading(false);
     }
@@ -139,7 +125,7 @@ export default function AccountView({ onLoggedOut }) {
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-harvest hover:bg-harvest-dark text-white text-xs font-bold shadow-sm transition-colors"
             >
-              <ArrowDownCircle className="w-4 h-4" /> Top Up Saldo
+              <ArrowDownCircle className="w-4 h-4" /> Top Up Saldo (Simulasi)
             </button>
             <button
               type="button"
@@ -163,7 +149,7 @@ export default function AccountView({ onLoggedOut }) {
           >
             <div className="flex items-center justify-between flex-wrap gap-2 min-w-0">
               <h4 className="text-sm font-bold text-leaf">
-                {walletModal === 'topup' ? 'Top Up Saldo E-Wallet' : 'Tarik Dana ke Rekening / E-Wallet'}
+                {walletModal === 'topup' ? 'Top Up Saldo E-Wallet (Simulasi)' : 'Tarik Dana ke Rekening / E-Wallet'}
               </h4>
               <button
                 type="button"

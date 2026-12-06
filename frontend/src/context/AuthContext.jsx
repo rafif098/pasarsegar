@@ -86,6 +86,15 @@ export function AuthProvider({ children }) {
     return res.user;
   };
 
+  const loginWithGoogle = async (credential, role) => {
+    const res = await apiFetch('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential, role }),
+    });
+    saveSession(res.token, res.user);
+    return res.user;
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -93,6 +102,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         login,
+        loginWithGoogle,
         registerBuyer,
         registerSeller,
         updateProfile,

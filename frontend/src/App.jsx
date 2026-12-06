@@ -198,7 +198,7 @@ function MarketplaceApp() {
           </div>
         </main>
       ) : (
-        /* Main Buyer Marketplace Home */
+        <>
         <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 sm:py-7 pb-24 md:pb-12 space-y-6">
           {/* Organic Hero Banner */}
           <section className="relative overflow-hidden rounded-3xl bg-leaf text-cream p-6 sm:p-8 lg:p-10 shadow-sm">
@@ -344,7 +344,103 @@ function MarketplaceApp() {
               ))}
             </section>
           )}
+                  {/* Bagian Cara Belanja */}
+          <section
+            aria-labelledby="cara-belanja-heading"
+            className="rounded-3xl bg-cream-card border border-cream-border p-6 sm:p-8 space-y-4 shadow-xs"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-leaf">
+                  Panduan Pembeli
+                </span>
+                <h2
+                  id="cara-belanja-heading"
+                  className="font-display text-xl sm:text-2xl font-bold text-stone-800"
+                >
+                  Cara Belanja di PasarSegar
+                </h2>
+              </div>
+              <p className="text-xs text-stone-500">
+                Panen segar langsung dari kebun mitra petani ke rumah Anda.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="p-4 rounded-2xl bg-cream border border-cream-border space-y-1.5">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-leaf-light text-leaf text-xs font-extrabold">
+                  1
+                </span>
+                <h3 className="font-bold text-sm text-stone-800">Pilih Hasil Panen</h3>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Cari sayur, buah, atau paket hemat berdasarkan kategori, kata kunci, atau mitra kebun.
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-cream border border-cream-border space-y-1.5">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-leaf-light text-leaf text-xs font-extrabold">
+                  2
+                </span>
+                <h3 className="font-bold text-sm text-stone-800">Masukkan ke Keranjang</h3>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Atur jumlah pesanan lalu tinjau ringkasan belanja dan alamat pengiriman Anda.
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-cream border border-cream-border space-y-1.5">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-leaf-light text-leaf text-xs font-extrabold">
+                  3
+                </span>
+                <h3 className="font-bold text-sm text-stone-800">Selesaikan Pembayaran</h3>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Masuk ke akun Anda dan konfirmasi pesanan menggunakan saldo E-Wallet PasarSegar.
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-cream border border-cream-border space-y-1.5">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-leaf-light text-leaf text-xs font-extrabold">
+                  4
+                </span>
+                <h3 className="font-bold text-sm text-stone-800">Terima &amp; Beri Ulasan</h3>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  Pantau status pengiriman di tab Pesanan, lalu berikan ulasan setelah panen tiba.
+                </p>
+              </div>
+            </div>
+          </section>
         </main>
+
+                {/* Footer Beranda */}
+        <footer className="bg-stone-900 text-stone-300 border-t border-stone-800 mt-auto">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+            <div className="space-y-1">
+              <p className="font-display text-base font-bold text-white">PasarSegar</p>
+              <p className="text-stone-400">
+                Marketplace hasil panen segar langsung dari petani lokal tepercaya.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-stone-400">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('Semua');
+                  setSearchQuery('');
+                  setSelectedSellerId('');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="hover:text-white transition-colors"
+              >
+                Beranda
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('kategori')}
+                className="hover:text-white transition-colors"
+              >
+                Kategori &amp; Kebun
+              </button>
+              <span>© {new Date().getFullYear()} PasarSegar</span>
+            </div>
+          </div>
+        </footer>
+        </>
       )}
 
       {selectedProduct && (

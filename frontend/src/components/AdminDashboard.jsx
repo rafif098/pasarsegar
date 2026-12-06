@@ -54,7 +54,7 @@ export default function AdminDashboard() {
       )}
 
       {overview && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-4 rounded-2xl bg-cream-card border border-cream-border">
             <span className="text-xs text-stone-500">Total Pembeli</span>
             <p className="text-2xl font-extrabold text-stone-800 mt-1">{overview.total_pembeli}</p>
@@ -66,12 +66,6 @@ export default function AdminDashboard() {
           <div className="p-4 rounded-2xl bg-cream-card border border-cream-border">
             <span className="text-xs text-stone-500">Total GMV Transaksi</span>
             <p className="text-xl font-extrabold text-harvest-dark mt-1">{formatRupiah(overview.total_gmv)}</p>
-          </div>
-          <div className="p-4 rounded-2xl bg-cream-card border border-cream-border">
-            <span className="text-xs text-stone-500 flex items-center gap-1">
-              <Activity className="w-3.5 h-3.5 text-leaf" /> Cache Hit Rate
-            </span>
-            <p className="text-2xl font-extrabold text-stone-800 mt-1">{overview.cache?.hitRate ?? 0}%</p>
           </div>
         </div>
       )}
