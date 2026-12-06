@@ -7,6 +7,9 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const { pool } = require('../config/db');
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Seed data demo tidak boleh dijalankan di production.');
+  }
   console.log('Seeding PasarSegar database...');
   const client = await pool.connect();
 

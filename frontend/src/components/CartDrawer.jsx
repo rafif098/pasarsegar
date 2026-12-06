@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, Trash2, Minus, Plus, ShoppingBag, CreditCard, Truck, Wallet } from 'lucide-react';
+import { X, Trash2, Minus, Plus, ShoppingBag, CreditCard, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, formatRupiah } from '../utils/api';
 
 const PAYMENT_OPTIONS = [
-  { id: 'E-Wallet', label: 'E-Wallet (GoPay / OVO / QRIS)', icon: Wallet },
   { id: 'Transfer', label: 'Transfer Bank (BCA / Mandiri / BRI)', icon: CreditCard },
   { id: 'COD', label: 'Bayar di Tempat (COD)', icon: Truck },
 ];
@@ -13,7 +12,7 @@ const PAYMENT_OPTIONS = [
 export default function CartDrawer({ open, onClose, onRequireAuth, onOrderCreated }) {
   const { items, updateQty, removeItem, clearCart, totalPrice } = useCart();
   const { user } = useAuth();
-  const [paymentMethod, setPaymentMethod] = useState('E-Wallet');
+  const [paymentMethod, setPaymentMethod] = useState('Transfer');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);

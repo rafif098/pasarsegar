@@ -36,16 +36,7 @@ export default function SellerEarningsSection({
               {formatRupiah(availableSaldo)}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setWithdrawNominal(availableSaldo > 0 ? String(availableSaldo) : '50000');
-              setShowWithdraw((v) => !v);
-            }}
-            className="self-start px-3.5 py-2 rounded-xl bg-harvest hover:bg-harvest-dark text-white text-xs font-bold shadow-sm transition-colors"
-          >
-            {showWithdraw ? 'Tutup Form' : 'Cairkan Saldo Penjualan'}
-          </button>
+          <span className="text-xs text-leaf-light">Pencairan sementara dinonaktifkan.</span>
         </div>
 
         <div className="p-5 rounded-2xl sm:rounded-3xl bg-cream-card border border-cream-border shadow-sm min-w-0">

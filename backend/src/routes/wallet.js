@@ -4,6 +4,11 @@ const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Mutasi saldo dimatikan sampai terhubung ke payment gateway
+router.post('*', (req, res) =>
+  res.status(503).json({ success: false, message: 'Fitur saldo sementara dinonaktifkan.' })
+);
+
 // GET /api/wallet/me - Cek saldo & riwayat mutasi Pembeli
 router.get('/me', authenticateToken, authorizeRoles('pembeli', 'admin'), async (req, res) => {
   try {

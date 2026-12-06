@@ -15,7 +15,13 @@ const sellerRoutes = require('./routes/seller');
 const adminRoutes = require('./routes/admin');
 const walletRoutes = require('./routes/wallet');
 
+if (process.env.NODE_ENV === 'production' && !process.env.CORS_ORIGIN) {
+  throw new Error('CORS_ORIGIN wajib diisi di production.');
+}
+
 const app = express();
+// Percaya header X-Forwarded-For hanya dari reverse proxy lokal (Nginx)
+app.set('trust proxy', 'loopback');
 const PORT = Number(process.env.PORT || 5000);
 
 app.use(helmet({ crossOriginResourcePolicy: false }));
