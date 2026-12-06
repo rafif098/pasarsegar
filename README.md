@@ -16,7 +16,7 @@ Pastikan service PostgreSQL aktif di `localhost:5432` dengan kredensial sesuai `
 ### 2. Backend Setup
 ```bash
 cd backend
-cp .env.example .env
+cp .env.example .env   # lalu isi JWT_SECRET
 npm install
 npm run db:setup   # Menjalankan migrasi schema.sql & seed data awal Indonesia
 npm run dev        # Menjalankan API server di http://localhost:5000

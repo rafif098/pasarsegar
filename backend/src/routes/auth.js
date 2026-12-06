@@ -2,8 +2,12 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { generateToken, authenticateToken } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
 
 const router = express.Router();
+
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
+router.use(['/login', '/register'], authLimiter);
 
 // Register Pembeli (Buyer)
 router.post('/register/pembeli', async (req, res) => {

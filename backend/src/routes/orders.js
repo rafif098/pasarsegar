@@ -5,7 +5,7 @@ const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 
 const router = express.Router();
 
-const VALID_PAYMENT_METHODS = ['E-Wallet', 'Transfer', 'COD'];
+const VALID_PAYMENT_METHODS = ['Transfer', 'COD'];
 
 // POST /api/orders - Buyer checkout
 router.post('/', authenticateToken, authorizeRoles('pembeli'), async (req, res) => {

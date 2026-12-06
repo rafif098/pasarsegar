@@ -14,6 +14,9 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, formatRupiah, formatDate } from '../utils/api';
 
+// Dimatikan sampai terhubung ke payment gateway
+const WALLET_ENABLED = false;
+
 export default function AccountView({ onLoggedOut }) {
   const { user, updateProfile, logout } = useAuth();
   const [form, setForm] = useState({
@@ -111,6 +114,7 @@ export default function AccountView({ onLoggedOut }) {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
       {/* KARTU E-WALLET SALDO PASARSEGAR */}
+      {WALLET_ENABLED && (
       <div className="bg-gradient-to-br from-leaf to-leaf-dark text-white rounded-3xl p-6 shadow-md space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3 flex-wrap gap-2 min-w-0">
           <div className="flex items-center gap-3">
@@ -258,6 +262,7 @@ export default function AccountView({ onLoggedOut }) {
           </div>
         )}
       </div>
+      )}
 
       {/* KARTU PROFIL & ALAMAT PENGIRIMAN */}
       <div className="bg-cream-card rounded-3xl border border-cream-border p-6 shadow-sm space-y-5">

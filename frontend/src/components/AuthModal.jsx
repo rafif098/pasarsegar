@@ -460,7 +460,8 @@ export default function AuthModal({ open, onClose, onSuccess }) {
                 </>
               )}
 
-              {/* Quick Demo Logins (3 Peran Utama untuk Presentasi) */}
+              {/* Quick Demo Logins, hanya muncul di mode development */}
+              {import.meta.env.DEV && (
               <div className="pt-3 border-t border-stone-200 space-y-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
                   Masuk Cepat Akun Demo (3 Peran)
@@ -495,6 +496,7 @@ export default function AuthModal({ open, onClose, onSuccess }) {
                   </button>
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>
